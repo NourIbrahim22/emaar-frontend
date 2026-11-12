@@ -6,6 +6,7 @@ import DamageAnalysisPage from './features/damage-analysis/DamageAnalysisPage';
 import MapPage from './features/map/MapPage';
 import ProtectedRoute from './routes/ProtectedRoute';
 import { useAuth } from './contexts/AuthContext';
+import PrioritiesPage from './features/priorities/PrioritiesPage';
 
 function App() {
   const { userRole } = useAuth();
@@ -16,7 +17,8 @@ function App() {
         <Route path="/" element={<Navigate to="/login" replace />} />
         <Route path="/login" element={<LoginPage />} />
         <Route path="/register" element={<RegisterPage />} />
-        <Route path="*" element={<Navigate to="/login" replace />} />
+        <Route path="*" element={ <Navigate to="/login" replace /> } />
+        
       </Routes>
     );
   }
@@ -25,7 +27,12 @@ function App() {
     <Routes>
       <Route path="/" element={<Navigate to="/dashboard" replace />} />
       <Route path="/login" element={<Navigate to="/dashboard" replace />} />
-      <Route path="/register" element={<Navigate to="/dashboard" replace />} />
+      <Route path="/register" element={ <Navigate to="/dashboard" replace /> } />
+      <Route path="/priorities" element={
+  <ProtectedRoute allowedRoles={['gov_employee']} currentUserRole={userRole}>
+    <PrioritiesPage userRole={userRole} />
+  </ProtectedRoute>
+} />
 
       <Route path="/dashboard" element={
         <ProtectedRoute allowedRoles={['admin', 'gov_employee', 'engineer', 'field_team', 'donor']} currentUserRole={userRole}>
