@@ -1,5 +1,5 @@
 import { useState, useMemo } from 'react';
-import { Sliders, RefreshCw, CheckCircle, Award, TrendingUp } from 'lucide-react';
+import { Sliders, RefreshCw, CheckCircle, Award, TrendingUp, Lightbulb } from 'lucide-react';
 import MainLayout from '../../components/layout/MainLayout';
 import Card from '../../components/ui/Card';
 import Button from '../../components/ui/Button';
@@ -29,7 +29,7 @@ const criteriaLabels = {
 const criteriaColors = {
   damage: '#EF4444',      
   population: '#3B82F6',  
-  strategic: '#8B5CF6',  
+  strategic: '#8B5CF6',   
   cost: '#F59E0B',        
   accessibility: '#10B981', 
 };
@@ -52,6 +52,13 @@ export default function PrioritiesPage({ userRole }: PrioritiesPageProps) {
   });
 
   const [isRunning, setIsRunning] = useState(false);
+
+  // بيانات التوصيات الذكية
+  const recommendations = [
+    { id: 1, text: 'نوصي بالبدء بمشروع المياه في حي الجلوم — يخدم 45,000 شخص بتكلفة منخفضة.', type: 'success' },
+    { id: 2, text: 'تحذير: خطر ألغام في منطقة حي الوعر قد يؤخر المشروع. يُنصح بتفعيل "التقييم عن بُعد".', type: 'warning' },
+    { id: 3, text: 'اقتراح: إعادة توزيع 20% من ميزانية الطرق إلى قطاع الصحة في حي القدم.', type: 'info' },
+  ];
 
   const totalWeight = useMemo(() => {
     return Object.values(weights).reduce((sum, w) => sum + w, 0);
@@ -161,6 +168,28 @@ export default function PrioritiesPage({ userRole }: PrioritiesPageProps) {
           </div>
 
           <div className="lg:col-span-8 space-y-4">
+            
+            <Card className="bg-gradient-to-br from-amber-50 to-white border-amber-200">
+              <div className="flex items-center gap-2 mb-3">
+                <Lightbulb className="h-5 w-5 text-[#F59E0B]" />
+                <h3 className="text-lg font-bold text-slate-800">التوصيات الذكية</h3>
+              </div>
+              <div className="space-y-2">
+                {recommendations.map((rec) => (
+                  <div 
+                    key={rec.id} 
+                    className={`text-sm p-3 rounded-lg border ${
+                      rec.type === 'success' ? 'bg-green-50 border-green-200 text-green-800' :
+                      rec.type === 'warning' ? 'bg-red-50 border-red-200 text-red-800' :
+                      'bg-blue-50 border-blue-200 text-blue-800'
+                    }`}
+                  >
+                    {rec.text}
+                  </div>
+                ))}
+              </div>
+            </Card>
+
             <div className="flex items-center justify-between">
               <h2 className="text-xl font-bold text-slate-800">المناطق مرتبة حسب الأولوية</h2>
               <span className="text-sm text-slate-500">آخر تحديث: الآن</span>
