@@ -7,6 +7,7 @@ import MapPage from './features/map/MapPage';
 import ProtectedRoute from './routes/ProtectedRoute';
 import { useAuth } from './contexts/AuthContext';
 import PrioritiesPage from './features/priorities/PrioritiesPage';
+import CostsPage from './features/costs/CostsPage';
 
 function App() {
   const { userRole } = useAuth();
@@ -51,7 +52,13 @@ function App() {
           <DamageAnalysisPage userRole={userRole} />
         </ProtectedRoute>
       } />
-
+     
+      <Route path="/costs" element={
+  <ProtectedRoute allowedRoles={['gov_employee']} currentUserRole={userRole}>
+    <CostsPage userRole={userRole} />
+  </ProtectedRoute>
+} />
+      
       <Route path="*" element={<Navigate to="/dashboard" replace />} />
     </Routes>
   );
