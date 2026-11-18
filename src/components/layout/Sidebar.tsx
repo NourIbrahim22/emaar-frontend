@@ -1,7 +1,8 @@
 import { NavLink, useNavigate } from 'react-router-dom';
 import { 
   LayoutDashboard, Map, ScanSearch, Calculator, ListOrdered, 
-  FolderKanban, FileText, Eye, Settings, LogOut, Users 
+  FolderKanban, FileText, Eye, Settings, LogOut, Users, 
+  MapPin
 } from 'lucide-react';
 import type { UserRole } from '../../types/user.types';
 import { useAuth } from '../../contexts/AuthContext';
@@ -16,7 +17,8 @@ const menuItems = [
   { path: '/reports', label: 'التقارير', icon: FileText, roles: ['gov_employee', 'donor'] },
   { path: '/transparency', label: 'الشفافية المفتوحة', icon: Eye, roles: ['donor'] },
   { path: '/audit-log', label: 'سجل التدقيق', icon: Users, roles: ['admin', 'gov_employee'] },
-  { path: '/settings', label: 'الإعدادات', icon: Settings, roles: ['admin', 'gov_employee'] },
+  { path: '/settings', label: 'الإعدادات', icon: Settings, roles: [ 'admin', 'gov_employee' ] },
+  { path: '/field-tasks', label: 'المهام الميدانية', icon: MapPin, roles: ['field_team'] },
 ];
 
 interface SidebarProps {
