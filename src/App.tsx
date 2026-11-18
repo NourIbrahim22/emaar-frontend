@@ -10,6 +10,8 @@ import PrioritiesPage from './features/priorities/PrioritiesPage';
 import CostsPage from './features/costs/CostsPage';
 import FieldTasksPage from './features/field-tasks/FieldTasksPage';
 import FieldTaskDetailsPage from './features/field-tasks/FieldTaskDetailsPage';
+import ProjectsPage from './features/projects/ProjectsPage';
+import ProjectDetailsPage from './features/projects/ProjectDetailsPage';
 
 function App() {
   const { userRole } = useAuth();
@@ -64,6 +66,18 @@ function App() {
 <Route path="/field-tasks/:id" element={
   <ProtectedRoute allowedRoles={['field_team']} currentUserRole={userRole}>
     <FieldTaskDetailsPage userRole={userRole} />
+  </ProtectedRoute>
+} />
+      
+      <Route path="/projects" element={
+  <ProtectedRoute allowedRoles={['gov_employee', 'field_team', 'donor']} currentUserRole={userRole}>
+    <ProjectsPage userRole={userRole} />
+  </ProtectedRoute>
+} />
+
+<Route path="/projects/:id" element={
+  <ProtectedRoute allowedRoles={['gov_employee', 'field_team', 'donor']} currentUserRole={userRole}>
+    <ProjectDetailsPage userRole={userRole} />
   </ProtectedRoute>
 } />
 
