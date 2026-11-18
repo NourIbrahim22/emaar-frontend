@@ -19,7 +19,9 @@ const menuItems = [
   { path: '/audit-log', label: 'سجل التدقيق', icon: Users, roles: ['admin', 'gov_employee'] },
   { path: '/settings', label: 'الإعدادات', icon: Settings, roles: [ 'admin', 'gov_employee' ] },
   { path: '/field-tasks', label: 'المهام الميدانية', icon: MapPin, roles: [ 'field_team' ] },
-  { path: '/users', label: 'إدارة المستخدمين', icon: Users, roles: ['gov_employee'] },
+  { path: '/users', label: 'إدارة المستخدمين', icon: Users, roles: [ 'gov_employee' ] },
+  { path: '/pending-reviews', label: 'التقييمات المعلقة', icon: ScanSearch, roles: [ 'engineer' ] },
+  { path: '/material-prices', label: 'أسعار المواد', icon: Calculator, roles: ['engineer', 'gov_employee'] },
 ];
 
 interface SidebarProps {

@@ -16,6 +16,8 @@ import ReportsPage from './features/reports/ReportsPage';
 import TransparencyPage from './features/transparency/TransparencyPage';
 import AuditLogPage from './features/audit-log/AuditLogPage';
 import UsersPage from './features/users/UsersPage';
+import PendingReviewsPage from './features/pending-reviews/PendingReviewsPage';
+import MaterialPricesPage from './features/material-prices/MaterialPricesPage';
 
 function App() {
   const { userRole } = useAuth();
@@ -45,6 +47,18 @@ function App() {
       <Route path="/users" element={
   <ProtectedRoute allowedRoles={['gov_employee']} currentUserRole={userRole}>
     <UsersPage userRole={userRole} />
+  </ProtectedRoute>
+} />
+      
+      <Route path="/material-prices" element={
+  <ProtectedRoute allowedRoles={['engineer', 'gov_employee']} currentUserRole={userRole}>
+    <MaterialPricesPage userRole={userRole} />
+  </ProtectedRoute>
+} />
+      
+      <Route path="/pending-reviews" element={
+  <ProtectedRoute allowedRoles={['engineer']} currentUserRole={userRole}>
+    <PendingReviewsPage userRole={userRole} />
   </ProtectedRoute>
 } />
 
