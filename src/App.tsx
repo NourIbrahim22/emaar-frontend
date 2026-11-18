@@ -14,6 +14,7 @@ import ProjectsPage from './features/projects/ProjectsPage';
 import ProjectDetailsPage from './features/projects/ProjectDetailsPage';
 import ReportsPage from './features/reports/ReportsPage';
 import TransparencyPage from './features/transparency/TransparencyPage';
+import AuditLogPage from './features/audit-log/AuditLogPage';
 
 function App() {
   const { userRole } = useAuth();
@@ -46,6 +47,12 @@ function App() {
           <DashboardPage userRole={userRole} />
         </ProtectedRoute>
       } />
+
+      <Route path="/audit-log" element={
+  <ProtectedRoute allowedRoles={['admin', 'gov_employee']} currentUserRole={userRole}>
+    <AuditLogPage userRole={userRole} />
+  </ProtectedRoute>
+} />
 
       <Route path="/map" element={
         <ProtectedRoute allowedRoles={['admin', 'gov_employee', 'engineer', 'field_team', 'donor']} currentUserRole={userRole}>
