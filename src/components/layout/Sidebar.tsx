@@ -18,7 +18,8 @@ const menuItems = [
   { path: '/transparency', label: 'الشفافية المفتوحة', icon: Eye, roles: ['donor'] },
   { path: '/audit-log', label: 'سجل التدقيق', icon: Users, roles: ['admin', 'gov_employee'] },
   { path: '/settings', label: 'الإعدادات', icon: Settings, roles: [ 'admin', 'gov_employee' ] },
-  { path: '/field-tasks', label: 'المهام الميدانية', icon: MapPin, roles: ['field_team'] },
+  { path: '/field-tasks', label: 'المهام الميدانية', icon: MapPin, roles: [ 'field_team' ] },
+  { path: '/users', label: 'إدارة المستخدمين', icon: Users, roles: ['gov_employee'] },
 ];
 
 interface SidebarProps {
