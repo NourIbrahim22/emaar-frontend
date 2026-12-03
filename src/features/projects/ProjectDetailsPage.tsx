@@ -1,5 +1,5 @@
 import { useParams, Link } from 'react-router-dom';
-import { ArrowRight, MapPin, DollarSign, Calendar, Users, TrendingUp, CheckCircle, AlertTriangle } from 'lucide-react';
+import { ArrowRight, MapPin, Calendar, Users, TrendingUp } from 'lucide-react';
 import MainLayout from '../../components/layout/MainLayout';
 import Card from '../../components/ui/Card';
 import type { UserRole } from '../../types/user.types';
@@ -46,10 +46,10 @@ export default function ProjectDetailsPage({ userRole }: ProjectDetailsPageProps
         <Card>
           <div className="flex justify-between items-center mb-2">
             <span className="text-sm font-bold text-slate-700">نسبة الإنجاز</span>
-            <span className="text-sm font-bold text-[#F59E0B]">62%</span>
+            <span className="text-sm font-bold text-[#9D533E]">62%</span>
           </div>
           <div className="w-full bg-slate-100 rounded-full h-3">
-            <div className="bg-[#F59E0B] h-3 rounded-full" style={{ width: '62%' }}></div>
+            <div className="bg-[#B5654A] h-3 rounded-full" style={{ width: '62%' }}></div>
           </div>
         </Card>
 
@@ -103,7 +103,7 @@ export default function ProjectDetailsPage({ userRole }: ProjectDetailsPageProps
               <div className="space-y-2">
                 {['م. أحمد الخطيب', 'م. سارة محمود', 'م. خالد العلي'].map((member, i) => (
                   <div key={i} className="flex items-center gap-2 text-sm">
-                    <div className="h-7 w-7 rounded-full bg-[#1B2A4A] flex items-center justify-center text-white text-xs font-bold">
+                    <div className="h-7 w-7 rounded-full bg-[#5C4033] flex items-center justify-center text-white text-xs font-bold">
                       {member.charAt(3)}
                     </div>
                     <span className="text-slate-700">{member}</span>
@@ -120,7 +120,7 @@ export default function ProjectDetailsPage({ userRole }: ProjectDetailsPageProps
               </div>
             </Card>
 
-            <button className="w-full py-2.5 bg-[#F59E0B] text-white rounded-lg font-bold hover:bg-[#D97706] transition">
+            <button className="w-full py-2.5 bg-[#9D533E] text-white rounded-lg font-bold hover:bg-[#9D533E] transition">
               تصدير حزمة المشروع
             </button>
           </div>

@@ -1,25 +1,36 @@
-import { Bell, ChevronDown } from 'lucide-react';
+import { Bell, CalendarDays, ChevronDown } from 'lucide-react';
 import GlobalSearch from '../search/GlobalSearch';
+
+const today = new Intl.DateTimeFormat('ar-SY', {
+  weekday: 'long',
+  day: 'numeric',
+  month: 'long',
+}).format(new Date());
 
 export default function Topbar() {
   return (
-    <header className="h-16 bg-white border-b border-slate-200 flex items-center justify-between px-6">
-      <div className="flex-1 max-w-md">
+    <header className="topbar flex items-center justify-between border-b">
+      <div className="topbar-search flex-1">
         <GlobalSearch />
       </div>
 
       <div className="flex items-center gap-4">
-        <button className="relative p-2 hover:bg-slate-100 rounded-lg transition">
-          <Bell className="h-5 w-5 text-slate-600" />
-          <span className="absolute top-1 left-1 h-2 w-2 bg-red-500 rounded-full"></span>
+        <div className="topbar-meta hidden sm:flex items-center gap-2 text-xs text-[#6B5B4A]">
+          <CalendarDays className="h-4 w-4 text-[#D97706]" />
+          <span>{today}</span>
+        </div>
+        <button aria-label="الإشعارات" className="relative rounded-xl p-2.5 text-[#6B5B4A] transition hover:bg-[#FAF6F0]">
+          <Bell className="h-[18px] w-[18px]" />
+          <span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-accent ring-2 ring-white"></span>
         </button>
-        <div className="h-8 w-px bg-slate-200"></div>
-        <button className="flex items-center gap-2 hover:bg-slate-100 rounded-lg p-2 transition">
-          <div className="h-8 w-8 rounded-full bg-[#1B2A4A] flex items-center justify-center text-white text-sm font-bold">
+        <div className="h-8 w-px bg-[#E5D9CC]"></div>
+        <div className="flex items-center gap-2 rounded-xl p-1.5">
+          <div className="flex h-9 w-9 items-center justify-center rounded-full bg-[#D97706] text-sm font-bold text-white">
             أ
           </div>
-          <ChevronDown className="h-4 w-4 text-slate-600" />
-        </button>
+          <span className="hidden text-xs font-bold text-[#3E2A20] sm:inline">أحمد الخطيب</span>
+          <ChevronDown className="h-4 w-4 text-[#6B5B4A]" />
+        </div>
       </div>
     </header>
   );

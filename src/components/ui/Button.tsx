@@ -7,13 +7,13 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 }
 
 export default function Button({ variant = 'primary', size = 'md', className = '', children, ...props }: ButtonProps) {
-  const baseStyles = 'inline-flex items-center justify-center gap-2 font-bold rounded-lg transition focus:outline-none focus:ring-2 focus:ring-offset-2 disabled:opacity-50';
+  const baseStyles = 'inline-flex items-center justify-center gap-2 font-bold rounded-lg transition focus:outline-none focus:ring-2 disabled:opacity-50';
   
   const variants = {
-    primary: 'bg-[#F59E0B] text-white hover:bg-[#D97706] focus:ring-[#F59E0B]',
-    secondary: 'bg-[#1B2A4A] text-white hover:bg-[#2D3F5F] focus:ring-[#1B2A4A]',
-    ghost: 'bg-transparent text-slate-700 hover:bg-slate-100 focus:ring-slate-300',
-    danger: 'bg-red-600 text-white hover:bg-red-700 focus:ring-red-500',
+    primary: 'bg-[#D97706] text-white hover:bg-[#B45309] focus:ring-[#D97706]/20',
+    secondary: 'border border-[#E5D9CC] bg-white text-[#3E2A20] hover:bg-[#FAF6F0] focus:ring-[#D97706]/20',
+    ghost: 'bg-transparent text-[#6B5B4A] hover:bg-[#FAF6F0] focus:ring-[#D97706]/20',
+    danger: 'bg-[#DC2626] text-white hover:bg-[#B91C1C] focus:ring-[#DC2626]/20',
   };
   
   const sizes = {

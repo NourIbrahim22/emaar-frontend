@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
-import { MapPin, Clock, ArrowRight, UploadCloud, AlertTriangle, CheckCircle, Send } from 'lucide-react';
+import { MapPin, ArrowRight, UploadCloud, AlertTriangle, CheckCircle, Send } from 'lucide-react';
 import MainLayout from '../../components/layout/MainLayout';
 import Card from '../../components/ui/Card';
 import Button from '../../components/ui/Button';
@@ -72,7 +72,7 @@ export default function FieldTaskDetailsPage({ userRole }: FieldTaskDetailsPageP
                 <CheckCircle className="h-16 w-16 text-green-500 mx-auto mb-4" />
                 <h3 className="text-2xl font-bold text-slate-800 mb-2">تم إرسال التقرير بنجاح</h3>
                 <p className="text-slate-500">سيتم مراجعة التقرير من قبل المهندس المدني واعتماده.</p>
-                <Link to="/field-tasks" className="inline-block mt-6 text-[#F59E0B] font-bold hover:underline">
+                <Link to="/field-tasks" className="inline-block mt-6 text-[#9D533E] font-bold hover:underline">
                   العودة إلى قائمة المهام
                 </Link>
               </Card>
@@ -84,7 +84,7 @@ export default function FieldTaskDetailsPage({ userRole }: FieldTaskDetailsPageP
                   {/* Upload Photos */}
                   <div>
                     <label className="block text-sm font-medium text-slate-700 mb-2">صور ميدانية</label>
-                    <div className="border-2 border-dashed border-slate-300 rounded-lg p-6 text-center hover:border-[#F59E0B] transition cursor-pointer bg-slate-50">
+                    <div className="border-2 border-dashed border-slate-300 rounded-lg p-6 text-center hover:border-[#B5654A] transition cursor-pointer bg-slate-50">
                       <UploadCloud className="h-8 w-8 text-slate-400 mx-auto mb-2" />
                       <p className="text-sm text-slate-600">اسحب الصور هنا أو انقر للتحميل</p>
                       <p className="text-xs text-slate-400 mt-1">JPG, PNG — الحد الأقصى 10 MB</p>
@@ -96,7 +96,7 @@ export default function FieldTaskDetailsPage({ userRole }: FieldTaskDetailsPageP
                     <select
                       value={damageLevel}
                       onChange={(e) => setDamageLevel(e.target.value)}
-                      className="w-full px-3 py-2.5 border border-slate-300 rounded-lg bg-white focus:ring-2 focus:ring-[#F59E0B] focus:border-transparent"
+                      className="w-full px-3 py-2.5 border border-slate-300 rounded-lg bg-white focus:ring-2 focus:ring-[#B5654A] focus:border-transparent"
                     >
                       <option value="no_damage">سليم</option>
                       <option value="minor">متضرر طفيف</option>
@@ -115,7 +115,7 @@ export default function FieldTaskDetailsPage({ userRole }: FieldTaskDetailsPageP
                       value={notes}
                       onChange={(e) => setNotes(e.target.value)}
                       rows={3}
-                      className="w-full px-3 py-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#F59E0B] focus:border-transparent"
+                      className="w-full px-3 py-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#B5654A] focus:border-transparent"
                       placeholder="مثال: يوجد ألغام بالقرب من المبنى، لم أتمكن من الاقتراب..."
                     />
                   </div>

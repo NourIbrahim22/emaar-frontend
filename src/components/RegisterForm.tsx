@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { Mail, Lock, User, Building2, UserPlus } from 'lucide-react';
 
 export default function RegisterForm() {
@@ -32,7 +32,7 @@ export default function RegisterForm() {
             type="text"
             value={formData.fullName}
             onChange={(e) => setFormData({ ...formData, fullName: e.target.value })}
-            className="block w-full pr-10 pl-3 py-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#F59E0B] focus:border-transparent transition"
+            className="block w-full pr-10 pl-3 py-3 border border-[#E5D9CC] bg-white text-[#3E2A20] placeholder-[#A89080] rounded-lg focus:ring-2 focus:ring-[#D97706] focus:border-transparent transition"
             placeholder="م.  نور الهدى"
             required
           />
@@ -49,7 +49,7 @@ export default function RegisterForm() {
             type="email"
             value={formData.email}
             onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-            className="block w-full pr-10 pl-3 py-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#F59E0B] focus:border-transparent transition"
+            className="block w-full pr-10 pl-3 py-3 border border-[#E5D9CC] bg-white text-[#3E2A20] placeholder-[#A89080] rounded-lg focus:ring-2 focus:ring-[#D97706] focus:border-transparent transition"
             placeholder="ahmed@moe.gov.sy"
             required
           />
@@ -66,7 +66,7 @@ export default function RegisterForm() {
             type="text"
             value={formData.organization}
             onChange={(e) => setFormData({ ...formData, organization: e.target.value })}
-            className="block w-full pr-10 pl-3 py-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#F59E0B] focus:border-transparent transition"
+            className="block w-full pr-10 pl-3 py-3 border border-[#E5D9CC] bg-white text-[#3E2A20] placeholder-[#A89080] rounded-lg focus:ring-2 focus:ring-[#D97706] focus:border-transparent transition"
             placeholder="وزارة الإسكان والتعمير"
           />
         </div>
@@ -77,7 +77,7 @@ export default function RegisterForm() {
         <select
           value={formData.role}
           onChange={(e) => setFormData({ ...formData, role: e.target.value })}
-          className="block w-full px-3 py-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#F59E0B] focus:border-transparent transition bg-white"
+          className="block w-full px-3 py-3 border border-[#E5D9CC] bg-white text-[#3E2A20] rounded-lg focus:ring-2 focus:ring-[#D97706] focus:border-transparent transition"
         >
           <option value="engineer">مهندس مدني</option>
           <option value="gov_employee">موظف حكومي</option>
@@ -97,7 +97,7 @@ export default function RegisterForm() {
             type="password"
             value={formData.password}
             onChange={(e) => setFormData({ ...formData, password: e.target.value })}
-            className="block w-full pr-10 pl-3 py-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#F59E0B] focus:border-transparent transition"
+            className="block w-full pr-10 pl-3 py-3 border border-[#E5D9CC] bg-white text-[#3E2A20] placeholder-[#A89080] rounded-lg focus:ring-2 focus:ring-[#D97706] focus:border-transparent transition"
             placeholder="••••••••"
             required
           />
@@ -114,7 +114,7 @@ export default function RegisterForm() {
             type="password"
             value={formData.confirmPassword}
             onChange={(e) => setFormData({ ...formData, confirmPassword: e.target.value })}
-            className="block w-full pr-10 pl-3 py-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#F59E0B] focus:border-transparent transition"
+            className="block w-full pr-10 pl-3 py-3 border border-[#E5D9CC] bg-white text-[#3E2A20] placeholder-[#A89080] rounded-lg focus:ring-2 focus:ring-[#D97706] focus:border-transparent transition"
             placeholder="••••••••"
             required
           />
@@ -123,7 +123,7 @@ export default function RegisterForm() {
 
       <button
         type="submit"
-        className="w-full flex justify-center items-center gap-2 py-3 px-4 border border-transparent rounded-lg shadow-sm text-white bg-[#F59E0B] hover:bg-[#D97706] focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[#F59E0B] font-bold transition"
+        className="w-full flex justify-center items-center gap-2 py-3 px-4 border border-transparent rounded-lg shadow-sm text-white bg-[#D97706] hover:bg-[#B45309] focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[#D97706] font-bold transition"
       >
         <UserPlus className="h-5 w-5" />
         إنشاء الحساب

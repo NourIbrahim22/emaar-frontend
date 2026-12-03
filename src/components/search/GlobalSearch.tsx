@@ -73,7 +73,7 @@ export default function GlobalSearch() {
   return (
     <div ref={searchRef} className="relative w-full max-w-md">
       <div className="relative">
-        <Search className="absolute right-3 top-1/2 -translate-y-1/2 h-5 w-5 text-slate-400" />
+        <Search className="absolute right-3 top-1/2 -translate-y-1/2 h-5 w-5 text-[#A89080]" />
         <input
           type="text"
           value={query}
@@ -83,7 +83,7 @@ export default function GlobalSearch() {
           }}
           onFocus={() => setIsOpen(true)}
           placeholder="ابحث عن تقرير، تقييم، مشروع، أو مهمة ميدانية..."
-          className="w-full pr-10 pl-10 py-2.5 bg-slate-100 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#F59E0B]"
+          className="w-full border border-[#E5D9CC] pr-10 pl-10 py-2.5 bg-[#FAF6F0] rounded-lg text-sm text-[#3E2A20] placeholder:text-[#A89080] focus:outline-none focus:ring-2 focus:ring-[#D97706]"
         />
         {query && (
           <button
@@ -96,7 +96,7 @@ export default function GlobalSearch() {
       </div>
 
       {isOpen && query.trim() && (
-        <div className="absolute top-full mt-2 w-full bg-white rounded-lg shadow-xl border border-slate-200 overflow-hidden z-50">
+        <div className="absolute top-full mt-2 w-full bg-white rounded-lg shadow-md border border-[#E5D9CC] overflow-hidden z-50">
           {results.length > 0 ? (
             <ul className="max-h-96 overflow-y-auto">
               {results.map((item) => {
@@ -105,17 +105,17 @@ export default function GlobalSearch() {
                   <li key={item.id}>
                     <button
                       onClick={() => handleSelect(item)}
-                      className="w-full text-right px-4 py-3 hover:bg-slate-50 flex items-start gap-3 transition border-b border-slate-100 last:border-0"
+                      className="w-full text-right px-4 py-3 hover:bg-[#FAF6F0] flex items-start gap-3 transition border-b border-[#E5D9CC] last:border-0"
                     >
-                      <Icon className="h-5 w-5 text-[#F59E0B] flex-shrink-0 mt-0.5" />
+                      <Icon className="h-5 w-5 text-[#D97706] flex-shrink-0 mt-0.5" />
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-2">
-                          <span className="text-sm font-bold text-slate-800 truncate">{item.title}</span>
-                          <span className="text-[10px] bg-slate-100 text-slate-500 px-1.5 py-0.5 rounded">
+                          <span className="text-sm font-bold text-[#3E2A20] truncate">{item.title}</span>
+                          <span className="text-[10px] bg-[#FAF6F0] text-[#6B5B4A] px-1.5 py-0.5 rounded">
                             {typeLabels[item.type]}
                           </span>
                         </div>
-                        <p className="text-xs text-slate-500 mt-0.5 truncate">{item.description}</p>
+                        <p className="text-xs text-[#6B5B4A] mt-0.5 truncate">{item.description}</p>
                       </div>
                     </button>
                   </li>
