@@ -8,6 +8,7 @@ import ProtectedRoute from './routes/ProtectedRoute';
 import { useAuth } from './contexts/AuthContext';
 import PrioritiesPage from './features/priorities/PrioritiesPage';
 import CostsPage from './features/costs/CostsPage';
+import CostProjectDetailsPage from './features/costs/ProjectDetailsPage'; // <-- استيراد باسم مختلف
 import FieldTasksPage from './features/field-tasks/FieldTasksPage';
 import FieldTaskDetailsPage from './features/field-tasks/FieldTaskDetailsPage';
 import ProjectsPage from './features/projects/ProjectsPage';
@@ -20,6 +21,7 @@ import PendingReviewsPage from './features/pending-reviews/PendingReviewsPage';
 import MaterialPricesPage from './features/material-prices/MaterialPricesPage';
 import AIAssistant from './components/assistant/AIAssistantWidget';
 import MainLayout from './components/layout/MainLayout';
+
 function App() {
   const { userRole } = useAuth();
 
@@ -61,6 +63,13 @@ function App() {
       <Route path="/costs" element={
         <ProtectedRoute allowedRoles={['gov_employee']} currentUserRole={userRole}>
           <CostsPage userRole={userRole} />
+        </ProtectedRoute>
+      } />
+
+      {/* مسار تفاصيل مشروع التكاليف */}
+      <Route path="/costs/:id" element={
+        <ProtectedRoute allowedRoles={['gov_employee']} currentUserRole={userRole}>
+          <CostProjectDetailsPage userRole={userRole} />
         </ProtectedRoute>
       } />
 

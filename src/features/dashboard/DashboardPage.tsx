@@ -29,7 +29,7 @@ import {
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import MainLayout from '../../components/layout/MainLayout';
-import StaticMap from '../../components/map/StaticMap';
+import MapView from '../../components/map/MapView';
 import type { UserRole } from '../../types/user.types';
 
 interface DashboardPageProps {
@@ -451,7 +451,9 @@ export default function DashboardPage({ userRole }: DashboardPageProps) {
                 <ArrowUpLeft className="h-3.5 w-3.5" />
               </Link>
             </div>
-            <StaticMap className="dashboard-static-map" />
+            <div className="h-[400px] rounded-xl overflow-hidden">
+              <MapView />
+            </div>
           </motion.article>
 
           <div className="space-y-5 xl:col-span-5">
