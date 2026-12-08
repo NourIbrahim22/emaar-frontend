@@ -21,7 +21,6 @@ import {
   ListOrdered,
   MapPin,
   MapPinned,
-  MessageCircle,
   ScanSearch,
   ShieldCheck,
   Sparkles,
@@ -30,6 +29,7 @@ import {
 import type { LucideIcon } from 'lucide-react';
 import MainLayout from '../../components/layout/MainLayout';
 import MapView from '../../components/map/MapView';
+import AIAssistantWidget from '../../components/assistant/AIAssistantWidget';
 import type { UserRole } from '../../types/user.types';
 
 interface DashboardPageProps {
@@ -108,7 +108,6 @@ const actionsByRole: Record<UserRole, DashboardAction[]> = {
     { title: 'المهام الميدانية', description: 'تابع مهامك الحالية', to: '/field-tasks', icon: CheckCircle2, tone: 'action-amber' },
     { title: 'المشاريع', description: 'تابع أعمال إعادة البناء', to: '/projects', icon: FolderPlus, tone: 'action-green' },
     { title: 'الخريطة التفاعلية', description: 'استكشف المواقع القريبة', to: '/map', icon: MapPinned, tone: 'action-blue' },
-    { title: 'المساعد الذكي', description: 'اسأل عن بيانات المنصة', to: '/assistant', icon: Sparkles, tone: 'action-violet' },
   ],
   donor: [
     { title: 'المشاريع', description: 'استكشف المبادرات النشطة', to: '/projects', icon: FolderPlus, tone: 'action-amber' },
@@ -273,23 +272,13 @@ const dashboardStyles = `
     animation: dashboard-pulse 1.8s ease-out infinite;
   }
 
-  .dashboard-chat-ring {
-    animation: dashboard-chat-pulse 2.2s ease-out infinite;
-  }
-
   @keyframes dashboard-pulse {
     0%, 100% { box-shadow: 0 0 0 0 rgb(100 114 70 / 40%); }
     55% { box-shadow: 0 0 0 7px rgb(100 114 70 / 0%); }
   }
 
-  @keyframes dashboard-chat-pulse {
-    0% { opacity: .65; transform: scale(.85); }
-    75%, 100% { opacity: 0; transform: scale(1.55); }
-  }
-
   @media (prefers-reduced-motion: reduce) {
-    .dashboard-status-pulse,
-    .dashboard-chat-ring {
+    .dashboard-status-pulse {
       animation: none;
     }
 
@@ -429,6 +418,7 @@ export default function DashboardPage({ userRole }: DashboardPageProps) {
         </section>
 
         <section className="grid grid-cols-1 items-start gap-5 xl:grid-cols-12">
+          {/* الخريطة */}
           <motion.article
             variants={sectionVariants}
             className="dashboard-map-card p-4 sm:p-5 xl:col-span-7"
@@ -456,7 +446,14 @@ export default function DashboardPage({ userRole }: DashboardPageProps) {
             </div>
           </motion.article>
 
+          {/* المساعد الذكي + النشاط + حالة النظام */}
           <div className="space-y-5 xl:col-span-5">
+            {/* المساعد الذكي */}
+            <motion.article variants={sectionVariants} className="dashboard-map-card p-4">
+              <AIAssistantWidget />
+            </motion.article>
+
+            {/* النشاط الأخير */}
             <motion.article
               variants={sectionVariants}
               className="dashboard-map-card p-5"
@@ -503,6 +500,7 @@ export default function DashboardPage({ userRole }: DashboardPageProps) {
               </Link>
             </motion.article>
 
+            {/* حالة النظام */}
             <motion.article
               variants={sectionVariants}
               className="dashboard-map-card flex items-center justify-between gap-4 p-5"
@@ -531,17 +529,6 @@ export default function DashboardPage({ userRole }: DashboardPageProps) {
           </div>
         </section>
       </motion.div>
-
-      <Link
-        to="/assistant"
-        aria-label="افتح مساعد إعمار الذكي"
-        title="مساعد إعمار الذكي"
-        className="fixed bottom-6 left-6 z-50 grid h-14 w-14 place-items-center rounded-full bg-[#D97706] text-white shadow-md ring-4 ring-white/80 transition hover:scale-105 hover:bg-[#B45309]"
-      >
-        <span className="dashboard-chat-ring pointer-events-none absolute inset-0 rounded-full border-2 border-[#647246]"></span>
-        <MessageCircle className="h-6 w-6" />
-        <span className="absolute -right-0.5 -top-0.5 h-3 w-3 rounded-full border-2 border-white bg-[#AE793D]"></span>
-      </Link>
     </MainLayout>
   );
 }

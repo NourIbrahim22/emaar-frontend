@@ -19,7 +19,6 @@ import AuditLogPage from './features/audit-log/AuditLogPage';
 import UsersPage from './features/users/UsersPage';
 import PendingReviewsPage from './features/pending-reviews/PendingReviewsPage';
 import MaterialPricesPage from './features/material-prices/MaterialPricesPage';
-import AIAssistant from './components/assistant/AIAssistantWidget';
 import MainLayout from './components/layout/MainLayout';
 
 function App() {
@@ -136,20 +135,6 @@ function App() {
       <Route path="/material-prices" element={
         <ProtectedRoute allowedRoles={['engineer', 'gov_employee']} currentUserRole={userRole}>
           <MaterialPricesPage userRole={userRole} />
-        </ProtectedRoute>
-      } />
-
-      <Route path="/assistant" element={
-        <ProtectedRoute allowedRoles={['admin', 'gov_employee', 'engineer', 'field_team', 'donor']} currentUserRole={userRole}>
-          <MainLayout userRole={userRole}>
-            <div className="space-y-6">
-              <header>
-                <h1 className="text-3xl font-bold text-[#3E2A20]">مساعد إعمار الذكي</h1>
-                <p className="mt-1 text-sm text-[#6B5B4A]">اسأل عن المشاريع والتكاليف والأولويات.</p>
-              </header>
-              <AIAssistant />
-            </div>
-          </MainLayout>
         </ProtectedRoute>
       } />
 

@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+import { useNavigate } from 'react-router-dom';
 import {
   Building2,
   CalendarDays,
@@ -12,6 +13,8 @@ import {
   ShieldCheck,
   Users,
   X,
+  Eye,
+  Image as ImageIcon,
 } from 'lucide-react';
 import MainLayout from '../../components/layout/MainLayout';
 import type { UserRole } from '../../types/user.types';
@@ -205,10 +208,11 @@ function ConfidenceBar({ confidence, reduceMotion }: { confidence: number; reduc
   );
 }
 
-function ReviewCard({ report, index, onAction, reduceMotion }: {
+function ReviewCard({ report, index, onAction, onVerify, reduceMotion }: {
   report: ReviewReport;
   index: number;
   onAction: (action: ModalAction) => void;
+  onVerify: () => void;
   reduceMotion: boolean;
 }) {
   const isGovReport = report.source === 'gov';
@@ -279,6 +283,16 @@ function ReviewCard({ report, index, onAction, reduceMotion }: {
       <div className="mt-5 flex flex-col gap-2 border-t border-slate-100 pt-4 sm:flex-row sm:justify-end">
         {isGovReport ? (
           <>
+            <motion.button
+              type="button"
+              onClick={onVerify}
+              whileHover={{ y: -1 }}
+              whileTap={{ scale: 0.98 }}
+              className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-blue-200 bg-blue-600 px-4 py-2 text-sm font-bold text-white shadow-sm transition-all hover:bg-blue-700 hover:shadow-md"
+            >
+              <Eye className="h-4 w-4" />
+              تحقق
+            </motion.button>
             <ActionButton action="approve" onClick={() => onAction('approve')} />
             <ActionButton action="request_modification" onClick={() => onAction('request_modification')} />
             <ActionButton action="reject" onClick={() => onAction('reject')} />
@@ -425,14 +439,170 @@ function ReviewConfirmationModal({ report, action, onClose, onConfirm }: {
   );
 }
 
+// Modal جديد: تفاصيل تقرير الفريق الميداني عند إعادة الفتح
+function FieldReportReopenModal({ report, onClose, onConfirm }: {
+  report: FieldReport;
+  onClose: () => void;
+  onConfirm: (reason: string) => void;
+}) {
+  const reduceMotion = useReducedMotion() ?? false;
+  const [reason, setReason] = useState('');
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [onClose]);
+
+  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!reason.trim()) {
+      setError('يرجى كتابة سبب إعادة الفتح.');
+      return;
+    }
+    onConfirm(reason.trim());
+  };
+
+  return (
+    <motion.div
+      className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/45 p-4 backdrop-blur-sm"
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      onMouseDown={(event) => {
+        if (event.target === event.currentTarget) onClose();
+      }}
+      role="presentation"
+    >
+      <motion.section
+        initial={{ opacity: 0, y: reduceMotion ? 0 : 16, scale: reduceMotion ? 1 : 0.98 }}
+        animate={{ opacity: 1, y: 0, scale: 1 }}
+        exit={{ opacity: 0, y: reduceMotion ? 0 : 12, scale: reduceMotion ? 1 : 0.98 }}
+        transition={{ duration: reduceMotion ? 0 : 0.24, ease: 'easeOut' }}
+        className="w-full max-w-2xl overflow-hidden rounded-3xl bg-white shadow-2xl"
+        dir="rtl"
+        role="dialog"
+        aria-modal="true"
+      >
+        {/* Header */}
+        <div className="bg-gradient-to-l from-[#5C4033] to-[#3E2A20] px-6 py-5 text-white">
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <p className="mb-1 text-xs font-bold text-white/70">تقرير الفريق الميداني · #{report.id}</p>
+              <h2 className="text-xl font-black">{report.location}</h2>
+              <p className="mt-1 text-sm text-white/80">{report.fieldTeam} · {report.fieldDate}</p>
+            </div>
+            <button onClick={onClose} aria-label="إغلاق" className="rounded-full bg-white/10 p-2 text-white transition hover:bg-white/20">
+              <X className="h-5 w-5" />
+            </button>
+          </div>
+        </div>
+
+        {/* Body */}
+        <form onSubmit={handleSubmit}>
+          <div className="space-y-4 p-6">
+            {/* تفاصيل التقييم */}
+            <div className="grid grid-cols-2 gap-4">
+              <div className="bg-slate-50 rounded-lg p-3">
+                <p className="text-xs text-slate-500 mb-1">تصنيف AI</p>
+                <span className={`inline-flex items-center gap-1 px-2 py-1 rounded text-xs font-bold ${damageStyles[report.aiClass]}`}>
+                  <ShieldCheck className="h-3.5 w-3.5" />
+                  {damageLabels[report.aiClass]}
+                </span>
+              </div>
+              <div className="bg-slate-50 rounded-lg p-3">
+                <p className="text-xs text-slate-500 mb-1">درجة الثقة</p>
+                <p className="text-sm font-bold text-slate-800">{Math.round(report.confidence * 100)}%</p>
+              </div>
+            </div>
+
+            {/* الملاحظات الميدانية */}
+            <div>
+              <p className="text-sm font-bold text-slate-700 mb-2 flex items-center gap-2">
+                <FileText className="h-4 w-4 text-slate-500" />
+                ملاحظات الفريق الميداني
+              </p>
+              <div className="bg-slate-50 rounded-lg p-4 text-sm text-slate-700 leading-6">
+                {report.fieldNotes}
+              </div>
+            </div>
+
+            {/* الصور المرفقة */}
+            <div>
+              <p className="text-sm font-bold text-slate-700 mb-2 flex items-center gap-2">
+                <ImageIcon className="h-4 w-4 text-slate-500" />
+                الصور المرفقة ({report.droneImages})
+              </p>
+              {report.droneImages > 0 ? (
+                <div className="grid grid-cols-4 gap-2">
+                  {Array.from({ length: report.droneImages }).map((_, idx) => (
+                    <div key={idx} className="aspect-square bg-slate-100 rounded-lg flex items-center justify-center text-slate-400">
+                      <span className="text-xs">صورة {idx + 1}</span>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="bg-slate-50 rounded-lg p-4 text-sm text-slate-500 text-center">
+                  لا توجد صور مرفقة
+                </div>
+              )}
+            </div>
+
+            {/* سبب إعادة الفتح */}
+            <div>
+              <label className="block text-sm font-bold text-slate-700 mb-2">
+                سبب إعادة الفتح <span className="text-rose-600">*</span>
+              </label>
+              <textarea
+                value={reason}
+                onChange={(e) => {
+                  setReason(e.target.value);
+                  if (error) setError('');
+                }}
+                rows={3}
+                placeholder="اكتب سبب إعادة الفتح..."
+                className="w-full resize-y rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm leading-6 text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-amber-400 focus:bg-white focus:ring-4 focus:ring-amber-100"
+              />
+              {error && <span role="alert" className="mt-2 block text-xs font-semibold text-rose-600">{error}</span>}
+            </div>
+          </div>
+
+          {/* Footer */}
+          <div className="flex gap-2 p-6 border-t border-slate-200">
+            <button
+              type="button"
+              onClick={onClose}
+              className="flex-1 px-4 py-2.5 border border-slate-200 text-slate-600 rounded-lg font-bold hover:bg-slate-50 transition"
+            >
+              إلغاء
+            </button>
+            <button
+              type="submit"
+              className="flex-1 px-4 py-2.5 bg-amber-500 text-white rounded-lg font-bold hover:bg-amber-600 transition inline-flex items-center justify-center gap-2"
+            >
+              <RefreshCw className="h-4 w-4" />
+              تأكيد إعادة الفتح
+            </button>
+          </div>
+        </form>
+      </motion.section>
+    </motion.div>
+  );
+}
+
 export default function PendingReviewsPage({ userRole }: PendingReviewsPageProps) {
   const reduceMotion = useReducedMotion() ?? false;
+  const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState<ReviewTab>('gov');
   const [govReports, setGovReports] = useState(initialGovReports);
   const [fieldReports, setFieldReports] = useState(initialFieldReports);
   const [selectedReport, setSelectedReport] = useState<ReviewReport | null>(null);
   const [modalAction, setModalAction] = useState<ModalAction | null>(null);
   const [notice, setNotice] = useState('');
+  const [reopenFieldReport, setReopenFieldReport] = useState<FieldReport | null>(null);
 
   const closeModal = () => {
     setSelectedReport(null);
@@ -440,8 +610,19 @@ export default function PendingReviewsPage({ userRole }: PendingReviewsPageProps
   };
 
   const openAction = (report: ReviewReport, action: ModalAction) => {
+    // إذا كان تقريراً ميدانياً وإجراء "إعادة فتح"، افتح Modal التفاصيل
+    if (report.source === 'field' && action === 'reopen') {
+      setReopenFieldReport(report);
+      return;
+    }
     setSelectedReport(report);
     setModalAction(action);
+  };
+
+  const handleVerify = (report: ReviewReport) => {
+    if (report.source === 'gov') {
+      navigate(`/damage-analysis?assessment=${report.id}`);
+    }
   };
 
   const handleConfirm = (reason: string) => {
@@ -456,6 +637,13 @@ export default function PendingReviewsPage({ userRole }: PendingReviewsPageProps
     const reasonMessage = reason ? ' وتم حفظ السبب' : '';
     setNotice(`تم تنفيذ «${actionDetails[modalAction].label}» على التقرير #${selectedReport.id}${reasonMessage}.`);
     closeModal();
+  };
+
+  const handleReopenField = (reason: string) => {
+    if (!reopenFieldReport) return;
+    setFieldReports((current) => current.filter((report) => report.id !== reopenFieldReport.id));
+    setNotice(`تم إعادة فتح التقييم الميداني #${reopenFieldReport.id}. السبب: ${reason}`);
+    setReopenFieldReport(null);
   };
 
   const reports = activeTab === 'gov' ? govReports : fieldReports;
@@ -555,6 +743,7 @@ export default function PendingReviewsPage({ userRole }: PendingReviewsPageProps
                     index={index}
                     reduceMotion={reduceMotion}
                     onAction={(action) => openAction(report, action)}
+                    onVerify={() => handleVerify(report)}
                   />
                 ))
               ) : (
@@ -592,6 +781,16 @@ export default function PendingReviewsPage({ userRole }: PendingReviewsPageProps
             action={modalAction}
             onClose={closeModal}
             onConfirm={handleConfirm}
+          />
+        )}
+      </AnimatePresence>
+
+      <AnimatePresence>
+        {reopenFieldReport && (
+          <FieldReportReopenModal
+            report={reopenFieldReport}
+            onClose={() => setReopenFieldReport(null)}
+            onConfirm={handleReopenField}
           />
         )}
       </AnimatePresence>
