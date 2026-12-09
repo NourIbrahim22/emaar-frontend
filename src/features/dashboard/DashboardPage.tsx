@@ -111,7 +111,6 @@ const actionsByRole: Record<UserRole, DashboardAction[]> = {
   ],
   donor: [
     { title: 'المشاريع', description: 'استكشف المبادرات النشطة', to: '/projects', icon: FolderPlus, tone: 'action-amber' },
-    { title: 'عرض التقارير', description: 'تابع نتائج العمل', to: '/reports', icon: FileText, tone: 'action-green' },
     { title: 'الشفافية المفتوحة', description: 'راجع أثر التمويل', to: '/transparency', icon: Eye, tone: 'action-blue' },
     { title: 'الخريطة التفاعلية', description: 'استكشف الاحتياجات', to: '/map', icon: MapPinned, tone: 'action-violet' },
   ],

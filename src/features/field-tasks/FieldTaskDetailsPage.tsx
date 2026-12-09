@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
-import { MapPin, ArrowRight, UploadCloud, AlertTriangle, CheckCircle, Send } from 'lucide-react';
+import { ArrowRight, UploadCloud, AlertTriangle, CheckCircle, Send } from 'lucide-react';
 import MainLayout from '../../components/layout/MainLayout';
 import Card from '../../components/ui/Card';
 import Button from '../../components/ui/Button';
@@ -55,13 +55,6 @@ export default function FieldTaskDetailsPage({ userRole }: FieldTaskDetailsPageP
                   <span className="text-slate-500">الإحداثيات:</span>
                   <span className="font-bold text-slate-800">36.21, 37.14</span>
                 </div>
-              </div>
-            </Card>
-
-            <Card className="h-64 flex items-center justify-center bg-slate-100">
-              <div className="text-center text-slate-400">
-                <MapPin className="h-8 w-8 mx-auto mb-2" />
-                <p className="text-sm">خريطة مصغرة للموقع</p>
               </div>
             </Card>
           </div>

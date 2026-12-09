@@ -103,7 +103,7 @@ function App() {
       } />
 
       <Route path="/reports" element={
-        <ProtectedRoute allowedRoles={['gov_employee', 'donor']} currentUserRole={userRole}>
+        <ProtectedRoute allowedRoles={['gov_employee']} currentUserRole={userRole}>
           <ReportsPage userRole={userRole} />
         </ProtectedRoute>
       } />

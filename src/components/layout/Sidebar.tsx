@@ -14,7 +14,7 @@ const menuItems = [
   { path: '/costs', label: 'تقدير التكاليف', icon: Calculator, roles: ['gov_employee'] },
   { path: '/priorities', label: 'ترتيب الأولويات', icon: ListOrdered, roles: ['gov_employee'] },
   { path: '/projects', label: 'المشاريع', icon: FolderKanban, roles: ['gov_employee', 'field_team', 'donor'] },
-  { path: '/reports', label: 'التقارير', icon: FileText, roles: ['gov_employee', 'donor'] },
+  { path: '/reports', label: 'التقارير', icon: FileText, roles: ['gov_employee'] },
   { path: '/transparency', label: 'الشفافية المفتوحة', icon: Eye, roles: ['donor'] },
   { path: '/audit-log', label: 'سجل التدقيق', icon: Users, roles: ['admin', 'gov_employee'] },
   { path: '/field-tasks', label: 'المهام الميدانية', icon: MapPin, roles: ['field_team'] },
