@@ -12,7 +12,7 @@ export interface Project {
   expectedCost?: number;
   lowCost?: number;
   highCost?: number;
-  verificationRate?: number;
+  verificationRate: number;
   roiGrade?: 'A' | 'B' | 'C';
   createdAt: string;
   createdBy: string;

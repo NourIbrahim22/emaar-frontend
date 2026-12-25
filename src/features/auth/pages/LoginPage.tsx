@@ -1,16 +1,33 @@
 import { useEffect, useState, type FormEvent, type MouseEvent, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
-  AnimatePresence, MotionConfig, motion, useMotionTemplate, useMotionValue, useReducedMotion, useSpring,
+  AnimatePresence,
+  MotionConfig,
+  motion,
+  useMotionTemplate,
+  useMotionValue,
+  useReducedMotion,
+  useSpring,
 } from 'framer-motion';
 import {
-  Mail, Lock, Eye, EyeOff, ArrowLeft, Loader2, Satellite, MapPin, Calculator,
-  HardHat, Landmark, Users, HeartHandshake, ShieldCheck,
+  Mail,
+  Lock,
+  Eye,
+  EyeOff,
+  ArrowLeft,
+  Loader2,
+  Satellite,
+  MapPin,
+  Calculator,
+  HardHat,
+  Landmark,
+  Users,
+  HeartHandshake,
+  ShieldCheck,
 } from 'lucide-react';
 import { useAuth } from '../../../contexts/AuthContext';
 import type { UserRole } from '../../../types/user.types';
 import syriaMap from '../../../assets/syria-map.svg';
-
 
 /* ===== مشهد الإعمار ===== */
 const GRID = 5;
@@ -18,7 +35,6 @@ const TILE_W = 36;
 const TILE_H = 20;
 const ORIGIN = { x: 200, y: 112 };
 
-// ارتفاع كل مبنى بعد الإعمار (0 = حديقة)
 const HEIGHTS = [
   [62, 44, 78, 36, 52],
   [40, 92, 0, 58, 34],
@@ -43,7 +59,6 @@ function buildingPaths(gx: number, gy: number, [a, b, c, d]: number[]) {
   };
 }
 
-// قمم مكسّرة وغير متساوية لحالة الضرر
 const damagedHeights = (h: number, seed: number) =>
   [0.45, 0.14, 0.3, 0.08].map((_, i, all) => Math.round(h * all[(i + seed) % 4]));
 
@@ -75,7 +90,6 @@ function ReconstructionScene() {
   return (
     <div className="relative w-full max-w-xl mx-auto">
       <svg viewBox="0 0 400 340" className="w-full overflow-visible" aria-hidden="true">
-        {/* مدار القمر الصناعي */}
         <ellipse cx="200" cy="150" rx="196" ry="70" fill="none" stroke="#E8D5B7" strokeOpacity="0.18" strokeDasharray="3 7" />
         {!reduce && (
           <circle r="4" fill="#F2B35E">
@@ -83,7 +97,6 @@ function ReconstructionScene() {
           </circle>
         )}
 
-        {/* قاعدة المدينة */}
         <path
           d={face([point(0, 0), point(GRID, 0), point(GRID, GRID), point(0, GRID)])}
           fill="#3A261C"
@@ -130,7 +143,6 @@ function ReconstructionScene() {
                   strokeWidth="0.6"
                 />
               ))}
-              {/* المخطط الهندسي للمبنى المقترح */}
               <motion.path
                 d={ghost.top}
                 fill="none"
@@ -144,7 +156,6 @@ function ReconstructionScene() {
           );
         })}
 
-        {/* شعاع المسح */}
         {!reduce && (
           <motion.g
             animate={{ y: [0, 200, 0], opacity: [0, 1, 0] }}
@@ -216,22 +227,30 @@ function Field({ label, icon, children }: { label: string; icon: ReactNode; chil
 
 function LoginForm() {
   const navigate = useNavigate();
-  const { login } = useAuth();
+  const { login, userRole } = useAuth();
   const [showPassword, setShowPassword] = useState(false);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [role, setRole] = useState<UserRole>('engineer');
   const [loading, setLoading] = useState(false);
 
-  const handleSubmit = (e: FormEvent) => {
+  useEffect(() => {
+    if (userRole) {
+      navigate('/dashboard', { replace: true });
+    }
+  }, [userRole, navigate]);
+
+  const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     if (loading) return;
     setLoading(true);
-    // مهلة قصيرة لإظهار حركة التحميل (تجريبية)
-    window.setTimeout(() => {
-      login(role);
-      navigate('/dashboard');
-    }, 900);
+    try {
+      await login(email.trim(), password);
+    } catch (error) {
+      window.alert(String(error));
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -244,9 +263,9 @@ function LoginForm() {
     >
       <Field label="البريد الإلكتروني" icon={<Mail className="h-5 w-5" />}>
         <input
-          type="email"
+          type="text"
           dir="ltr"
-          autoComplete="email"
+          autoComplete="username"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           className={inputClass}
@@ -374,7 +393,6 @@ const FEATURES = [
 const HEADLINE = [['من', 'صورة', 'فضائية...'], ['إلى', 'خطة', 'إعمار']];
 
 export default function LoginPage() {
-  // ضوء دافئ يتبع المؤشر
   const x = useSpring(useMotionValue(300), { stiffness: 60, damping: 20 });
   const y = useSpring(useMotionValue(300), { stiffness: 60, damping: 20 });
   const glow = useMotionTemplate`radial-gradient(420px circle at ${x}px ${y}px, rgba(232,145,70,0.22), transparent 70%)`;
@@ -388,7 +406,6 @@ export default function LoginPage() {
   return (
     <MotionConfig reducedMotion="user">
       <div dir="rtl" className="flex min-h-screen flex-col bg-[#F6EFE4] lg:flex-row">
-        {/* لوحة المشهد */}
         <section
           onMouseMove={handleMove}
           className="relative hidden overflow-hidden bg-[radial-gradient(ellipse_at_top,#5A3626,#2A1B14_55%,#170E0A)] lg:flex lg:w-[56%] lg:flex-col lg:items-center lg:justify-center lg:px-12 lg:py-10"
@@ -400,7 +417,6 @@ export default function LoginPage() {
             animate={{ scale: [1, 1.08, 1] }}
             transition={{ duration: 18, repeat: Infinity, ease: 'easeInOut' }}
           />
-          {/* شبكة إحداثيات */}
           <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(rgba(232,213,183,0.06)_1px,transparent_1px),linear-gradient(90deg,rgba(232,213,183,0.06)_1px,transparent_1px)] bg-[size:48px_48px]" />
           <motion.div className="pointer-events-none absolute inset-0" style={{ background: glow }} />
 
@@ -448,7 +464,6 @@ export default function LoginPage() {
           </div>
         </section>
 
-        {/* لوحة النموذج */}
         <main className="relative flex flex-1 items-center justify-center overflow-hidden p-6 sm:p-10">
           <motion.div
             className="pointer-events-none absolute -left-32 -top-32 h-96 w-96 rounded-full bg-[#D97706]/20 blur-3xl"
@@ -474,7 +489,6 @@ export default function LoginPage() {
               <p className="text-sm text-[#6B5B4A]">منصة تخطيط إعادة الإعمار الذكية</p>
             </header>
 
-            {/* إطار نحاسي متحرك */}
             <div className="relative overflow-hidden rounded-3xl p-[2px] shadow-[0_30px_60px_-30px_rgba(62,42,32,0.5)]">
               <motion.div
                 className="absolute -inset-1/2 bg-[conic-gradient(from_0deg,#E5D9CC_0deg,#E5D9CC_250deg,#D97706_320deg,#8A3B1E_345deg,#E5D9CC_360deg)]"

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, useCallback } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import type { LucideIcon } from 'lucide-react';
 import {
@@ -12,19 +12,33 @@ import {
   SlidersHorizontal,
   Sparkles,
   X,
+  Download,
+  TrendingUp,
+  Undo2,
+  Redo2,
+  Target,
+  Zap,
+  LineChart,
+  Table2,
+  Copy,
+  Check,
+  ArrowUp,
+  ArrowDown,
 } from 'lucide-react';
 import MainLayout from '../../components/layout/MainLayout';
-import Card from '../../components/ui/Card';
-import Button from '../../components/ui/Button';
 import type { UserRole } from '../../types/user.types';
 
 interface PrioritiesPageProps {
   userRole: UserRole;
 }
 
-const criteria = ['damage', 'population', 'strategic', 'cost', 'accessibility'] as const;
-type Criterion = (typeof criteria)[number];
+/* ============================================================
+   Types
+   ============================================================ */
+const CRITERIA = ['damage', 'population', 'strategic', 'cost', 'accessibility'] as const;
+type Criterion = (typeof CRITERIA)[number];
 type Weights = Record<Criterion, number>;
+type ViewMode = 'cards' | 'chart' | 'table';
 
 interface PriorityZone {
   id: number;
@@ -39,6 +53,7 @@ interface PriorityZone {
 interface RankedZone extends PriorityZone {
   score: number;
   contributions: Record<Criterion, number>;
+  rankChange?: number;
 }
 
 interface SensitivityItem {
@@ -48,15 +63,27 @@ interface SensitivityItem {
   high: number;
 }
 
-type RecommendationType = 'success' | 'warning' | 'info';
-
 interface Recommendation {
   id: number;
   text: string;
-  type: RecommendationType;
+  type: 'success' | 'warning' | 'info';
+  icon: LucideIcon;
+  label: string;
 }
 
-const initialZones: PriorityZone[] = [
+interface Scenario {
+  id: string;
+  label: string;
+  description: string;
+  icon: typeof Sparkles;
+  weights: Weights;
+  color: string;
+}
+
+/* ============================================================
+   Data
+   ============================================================ */
+const INITIAL_ZONES: PriorityZone[] = [
   { id: 1, name: 'حي الجلوم - حلب', damage: 0.85, population: 0.9, strategic: 0.7, cost: 0.6, accessibility: 0.5 },
   { id: 2, name: 'حي القدم - دمشق', damage: 0.6, population: 0.75, strategic: 0.6, cost: 0.8, accessibility: 0.4 },
   { id: 3, name: 'حي الوعر - حمص', damage: 0.9, population: 0.65, strategic: 0.8, cost: 0.5, accessibility: 0.7 },
@@ -64,23 +91,52 @@ const initialZones: PriorityZone[] = [
   { id: 5, name: 'حي المدينة - إدلب', damage: 0.7, population: 0.55, strategic: 0.6, cost: 0.7, accessibility: 0.3 },
 ];
 
-const defaultWeights: Weights = {
-  damage: 30,
-  population: 25,
-  strategic: 20,
-  cost: 15,
-  accessibility: 10,
-};
+const DEFAULT_WEIGHTS: Weights = { damage: 30, population: 25, strategic: 20, cost: 15, accessibility: 10 };
 
-const rapidRecoveryWeights: Weights = {
-  damage: 40,
-  population: 30,
-  strategic: 15,
-  cost: 10,
-  accessibility: 5,
-};
+const PRESETS: Scenario[] = [
+  {
+    id: 'balanced',
+    label: 'متوازن',
+    description: 'توزيع متساوٍ بين المعايير',
+    icon: Target,
+    weights: { damage: 20, population: 20, strategic: 20, cost: 20, accessibility: 20 },
+    color: '#6B3A1F',
+  },
+  {
+    id: 'rapid',
+    label: 'تعافٍ سريع',
+    description: 'تركيز على الضرر والسكان',
+    icon: Zap,
+    weights: { damage: 40, population: 30, strategic: 15, cost: 10, accessibility: 5 },
+    color: '#B87333',
+  },
+  {
+    id: 'strategic',
+    label: 'استراتيجي',
+    description: 'أولوية للأهمية والوصول',
+    icon: Target,
+    weights: { damage: 15, population: 20, strategic: 35, cost: 10, accessibility: 20 },
+    color: '#6B7A4A',
+  },
+  {
+    id: 'cost',
+    label: 'كفاءة التكلفة',
+    description: 'تركيز على ROI والتكلفة',
+    icon: TrendingUp,
+    weights: { damage: 20, population: 15, strategic: 15, cost: 40, accessibility: 10 },
+    color: '#4A6372',
+  },
+  {
+    id: 'access',
+    label: 'سهولة الوصول',
+    description: 'أولوية للوصول الميداني',
+    icon: ArrowDown,
+    weights: { damage: 15, population: 20, strategic: 15, cost: 10, accessibility: 40 },
+    color: '#8B6F47',
+  },
+];
 
-const criteriaLabels: Record<Criterion, string> = {
+const CRITERIA_LABELS: Record<Criterion, string> = {
   damage: 'شدة الضرر',
   population: 'عدد السكان',
   strategic: 'الأهمية الاستراتيجية',
@@ -88,80 +144,82 @@ const criteriaLabels: Record<Criterion, string> = {
   accessibility: 'سهولة الوصول',
 };
 
-const criteriaColors: Record<Criterion, string> = {
-  damage: '#B85C4A',
-  population: '#6B8E9E',
-  strategic: '#5A7888',
-  cost: '#B5654A',
-  accessibility: '#7A8B5A',
+const CRITERIA_COLORS: Record<Criterion, string> = {
+  damage: '#B91C1C',
+  population: '#4A6372',
+  strategic: '#6B3A1F',
+  cost: '#B87333',
+  accessibility: '#6B7A4A',
 };
 
-const recommendationStyles: Record<RecommendationType, string> = {
-  success: 'border-emerald-200 bg-gradient-to-l from-emerald-50 to-white text-emerald-900',
-  warning: 'border-rose-200 bg-gradient-to-l from-rose-50 to-white text-rose-900',
-  info: 'border-blue-200 bg-gradient-to-l from-blue-50 to-white text-blue-900',
+const CRITERIA_ICONS: Record<Criterion, typeof AlertTriangle> = {
+  damage: AlertTriangle,
+  population: Sparkles,
+  strategic: Target,
+  cost: TrendingUp,
+  accessibility: ArrowDown,
 };
 
-const initialRecommendations: Recommendation[] = [
-  { id: 1, text: 'نوصي بالبدء بمشروع المياه في حي الجلوم — يخدم 45,000 شخصاً بتكلفة منخفضة.', type: 'success' },
-  { id: 2, text: 'تحذير: مخاطر الوصول في حي الوعر قد تؤخر المشروع. فعّل التقييم عن بُعد قبل التنفيذ.', type: 'warning' },
-  { id: 3, text: 'اقتراح: راجع توزيع ميزانية الطرق والصحة في حي القدم مع الفريق المختص.', type: 'info' },
+const RECOMMENDATIONS: Recommendation[] = [
+  { id: 1, text: 'نوصي بالبدء بمشروع المياه في حي الجلوم — يخدم 45,000 شخصاً بتكلفة منخفضة.', type: 'success', icon: CheckCircle2, label: 'فرصة واعدة' },
+  { id: 2, text: 'تحذير: مخاطر الوصول في حي الوعر قد تؤخر المشروع. فعّل التقييم عن بُعد قبل التنفيذ.', type: 'warning', icon: AlertTriangle, label: 'تنبيه ميداني' },
+  { id: 3, text: 'اقتراح: راجع توزيع ميزانية الطرق والصحة في حي القدم مع الفريق المختص.', type: 'info', icon: Sparkles, label: 'فرصة تحسين' },
 ];
 
-const pageVariants = {
-  hidden: { opacity: 0, y: 16 },
-  visible: { opacity: 1, y: 0, transition: { duration: 0.42, staggerChildren: 0.08 } },
-};
+const STORAGE_KEY = 'emaar:priority-weights';
 
-const itemVariants = {
-  hidden: { opacity: 0, y: 12 },
-  visible: { opacity: 1, y: 0, transition: { duration: 0.32 } },
-};
+/* ============================================================
+   Helpers
+   ============================================================ */
+const scoreZone = (zone: PriorityZone, weights: Weights) =>
+  CRITERIA.reduce((sum, c) => sum + zone[c] * weights[c], 0) / 100;
 
-function getScore(zone: PriorityZone, weights: Weights) {
-  return criteria.reduce((sum, criterion) => sum + zone[criterion] * weights[criterion], 0) / 100;
-}
-
-function rankZones(weights: Weights): RankedZone[] {
-  return initialZones.map((zone) => {
+const rankZones = (weights: Weights, previousRanks?: Map<number, number>): RankedZone[] =>
+  INITIAL_ZONES.map((zone) => {
     const contributions = Object.fromEntries(
-      criteria.map((criterion) => [criterion, zone[criterion] * weights[criterion] / 100]),
+      CRITERIA.map((c) => [c, (zone[c] * weights[c]) / 100])
     ) as Record<Criterion, number>;
-
-    return { ...zone, score: getScore(zone, weights), contributions };
+    return {
+      ...zone,
+      score: scoreZone(zone, weights),
+      contributions,
+      rankChange: previousRanks ? previousRanks.get(zone.id) : undefined,
+    };
   }).sort((a, b) => b.score - a.score);
-}
 
 function varyWeight(weights: Weights, criterion: Criterion, delta: number): Weights {
-  const nextWeights = { ...weights };
+  const next = { ...weights };
   const targetWeight = Math.max(0, Math.min(100, weights[criterion] + delta));
-  const otherCriteria = criteria.filter((key) => key !== criterion);
-  const previousOtherTotal = otherCriteria.reduce((sum, key) => sum + weights[key], 0);
+  const others = CRITERIA.filter((k) => k !== criterion);
+  const prevOtherTotal = others.reduce((s, k) => s + weights[k], 0);
   const remaining = 100 - targetWeight;
-  nextWeights[criterion] = targetWeight;
+  next[criterion] = targetWeight;
 
-  if (previousOtherTotal === 0) {
-    const baseShare = Math.floor(remaining / otherCriteria.length);
+  if (prevOtherTotal === 0) {
+    const base = Math.floor(remaining / others.length);
     let assigned = 0;
-    otherCriteria.forEach((key, index) => {
-      const value = index === otherCriteria.length - 1 ? remaining - assigned : baseShare;
-      nextWeights[key] = value;
-      assigned += value;
+    others.forEach((k, i) => {
+      const v = i === others.length - 1 ? remaining - assigned : base;
+      next[k] = v;
+      assigned += v;
     });
-    return nextWeights;
+    return next;
   }
 
   let assigned = 0;
-  otherCriteria.forEach((key, index) => {
-    const value = index === otherCriteria.length - 1
+  others.forEach((k, i) => {
+    const v = i === others.length - 1
       ? remaining - assigned
-      : Math.round((weights[key] / previousOtherTotal) * remaining);
-    nextWeights[key] = value;
-    assigned += value;
+      : Math.round((weights[k] / prevOtherTotal) * remaining);
+    next[k] = v;
+    assigned += v;
   });
-  return nextWeights;
+  return next;
 }
 
+/* ============================================================
+   SensitivityModal
+   ============================================================ */
 function SensitivityModal({
   items,
   zoneName,
@@ -173,32 +231,27 @@ function SensitivityModal({
   reducedMotion: boolean;
   onClose: () => void;
 }) {
-  const maxImpact = Math.max(0.1, ...items.flatMap((item) => [Math.abs(item.low), Math.abs(item.high)]));
+  const maxImpact = Math.max(0.1, ...items.flatMap((i) => [Math.abs(i.low), Math.abs(i.high)]));
 
   useEffect(() => {
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
   }, [onClose]);
 
   return (
     <motion.div
-      className="fixed inset-0 z-[100] flex items-center justify-center bg-[#3E2A20]/55 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-[100] flex items-center justify-center bg-[#1A0F0A]/60 p-4 backdrop-blur-sm"
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
-      onMouseDown={(event) => {
-        if (event.target === event.currentTarget) onClose();
-      }}
+      onMouseDown={(e) => e.target === e.currentTarget && onClose()}
     >
       <motion.div
-        dir="rtl"
         role="dialog"
         aria-modal="true"
         aria-labelledby="sensitivity-title"
-        className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-[26px] border border-white/70 bg-white p-5 shadow-2xl shadow-black/20 sm:p-7"
+        className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl bg-white p-5 shadow-2xl sm:p-7"
         initial={{ opacity: 0, y: 20, scale: 0.97 }}
         animate={{ opacity: 1, y: 0, scale: 1 }}
         exit={{ opacity: 0, y: 12, scale: 0.98 }}
@@ -206,70 +259,76 @@ function SensitivityModal({
       >
         <div className="mb-5 flex items-start justify-between gap-4">
           <div className="flex items-start gap-3">
-            <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-blue-50 text-blue-700">
+            <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-[#4A6372]/10 text-[#4A6372]">
               <BarChart3 className="h-5 w-5" />
             </span>
             <div>
-              <h2 id="sensitivity-title" className="text-xl font-extrabold text-[#3E2A20]">تحليل حساسية الأولوية</h2>
-              <p className="mt-1 text-xs leading-5 text-[#7B5B4A]">
-                أثر تغيير وزن كل معيار بمقدار ±10 نقاط على تقييم {zoneName}.
+              <h2 id="sensitivity-title" className="text-lg font-extrabold text-[#2D1B0E]">
+                تحليل حساسية الأولوية
+              </h2>
+              <p className="mt-0.5 text-xs text-[#96754F]">
+                أثر تغيير وزن كل معيار بـ ±10 نقاط على تقييم {zoneName}
               </p>
             </div>
           </div>
           <button
-            type="button"
-            autoFocus
             onClick={onClose}
-            aria-label="إغلاق تحليل الحساسية"
-            className="grid h-9 w-9 shrink-0 place-items-center rounded-xl text-[#7B5B4A] transition hover:bg-[#FAF6F0] hover:text-[#4D5938]"
+            aria-label="إغلاق"
+            className="grid h-9 w-9 place-items-center rounded-lg text-[#96754F] transition hover:bg-[#FAF3E8] hover:text-[#6B3A1F]"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
-        <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-[#FAF6F0] px-4 py-3 text-xs">
-          <span className="font-bold text-[#4D5938]">تأثير متوقع على درجة الأولوية</span>
-          <div className="flex items-center gap-3 text-[10px] font-semibold">
-            <span className="flex items-center gap-1.5 text-rose-700"><i className="h-2.5 w-2.5 rounded-sm bg-rose-500" /> انخفاض</span>
-            <span className="flex items-center gap-1.5 text-emerald-700"><i className="h-2.5 w-2.5 rounded-sm bg-emerald-500" /> ارتفاع</span>
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[#FAF3E8] px-3 py-2 text-[10px]">
+          <span className="font-bold text-[#2D1B0E]">تأثير متوقع على الدرجة</span>
+          <div className="flex items-center gap-3 font-semibold">
+            <span className="flex items-center gap-1 text-red-700">
+              <span className="h-2 w-2 rounded-sm bg-red-500" />
+              انخفاض
+            </span>
+            <span className="flex items-center gap-1 text-[#6B7A4A]">
+              <span className="h-2 w-2 rounded-sm bg-[#6B7A4A]" />
+              ارتفاع
+            </span>
           </div>
         </div>
 
-        <div className="space-y-4">
-          {items.map((item, index) => {
-            const negativeImpact = Math.max(0, -Math.min(item.low, item.high));
-            const positiveImpact = Math.max(0, item.low, item.high);
-            const negativeWidth = (negativeImpact / maxImpact) * 44;
-            const positiveWidth = (positiveImpact / maxImpact) * 44;
+        <div className="space-y-3">
+          {items.map((item, idx) => {
+            const neg = Math.max(0, -Math.min(item.low, item.high));
+            const pos = Math.max(0, item.low, item.high);
+            const negW = (neg / maxImpact) * 44;
+            const posW = (pos / maxImpact) * 44;
             return (
               <motion.div
                 key={item.key}
-                initial={{ opacity: 0, y: reducedMotion ? 0 : 8 }}
+                initial={{ opacity: 0, y: reducedMotion ? 0 : 6 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: reducedMotion ? 0 : 0.25, delay: reducedMotion ? 0 : index * 0.05 }}
+                transition={{ duration: reducedMotion ? 0 : 0.2, delay: idx * 0.04 }}
               >
-                <div className="mb-2 flex items-center justify-between gap-3">
-                  <span className="text-xs font-bold text-[#4D5938]">{item.label}</span>
-                  <span className="text-[10px] tabular-nums text-[#7B5B4A]">
-                    {item.low > 0 ? '+' : ''}{item.low.toFixed(1)} / {item.high > 0 ? '+' : ''}{item.high.toFixed(1)} نقطة
+                <div className="mb-1 flex items-center justify-between gap-2">
+                  <span className="text-[11px] font-bold text-[#2D1B0E]">{item.label}</span>
+                  <span className="text-[10px] tabular-nums text-[#96754F]">
+                    {item.low > 0 ? '+' : ''}{item.low.toFixed(1)} / {item.high > 0 ? '+' : ''}{item.high.toFixed(1)}
                   </span>
                 </div>
-                <div className="relative h-5 rounded-full bg-[#FAF6F0]" dir="ltr">
-                  <span className="absolute inset-y-0 left-1/2 z-10 w-px bg-[#E5D9CC]" />
-                  {negativeWidth > 0 && (
+                <div className="relative h-4 rounded-full bg-[#FAF3E8]" dir="ltr">
+                  <span className="absolute inset-y-0 left-1/2 z-10 w-px bg-[#E5D5BF]" />
+                  {negW > 0 && (
                     <motion.span
-                      className="absolute inset-y-1 rounded-l-full bg-gradient-to-l from-rose-400 to-rose-600"
+                      className="absolute inset-y-0.5 rounded-l-full bg-gradient-to-l from-red-500 to-red-600"
                       initial={{ width: 0 }}
-                      animate={{ left: `${50 - negativeWidth}%`, width: `${negativeWidth}%` }}
-                      transition={{ duration: reducedMotion ? 0 : 0.55, delay: reducedMotion ? 0 : index * 0.04 }}
+                      animate={{ left: `${50 - negW}%`, width: `${negW}%` }}
+                      transition={{ duration: reducedMotion ? 0 : 0.5, delay: idx * 0.03 }}
                     />
                   )}
-                  {positiveWidth > 0 && (
+                  {posW > 0 && (
                     <motion.span
-                      className="absolute inset-y-1 rounded-r-full bg-gradient-to-r from-emerald-500 to-emerald-300"
+                      className="absolute inset-y-0.5 rounded-r-full bg-gradient-to-r from-[#6B7A4A] to-[#8B6F47]"
                       initial={{ width: 0 }}
-                      animate={{ left: '50%', width: `${positiveWidth}%` }}
-                      transition={{ duration: reducedMotion ? 0 : 0.55, delay: reducedMotion ? 0 : index * 0.04 }}
+                      animate={{ left: '50%', width: `${posW}%` }}
+                      transition={{ duration: reducedMotion ? 0 : 0.5, delay: idx * 0.03 }}
                     />
                   )}
                 </div>
@@ -278,8 +337,8 @@ function SensitivityModal({
           })}
         </div>
 
-        <div className="mt-6 flex items-start gap-2 rounded-xl border border-blue-100 bg-blue-50/70 p-3 text-[11px] leading-5 text-blue-900">
-          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+        <div className="mt-5 flex items-start gap-2 rounded-xl border border-[#4A6372]/20 bg-[#4A6372]/5 p-3 text-[11px] leading-5 text-[#2D1B0E]">
+          <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#4A6372]" />
           التحليل استرشادي؛ يعيد توزيع بقية الأوزان للحفاظ على مجموع 100%.
         </div>
       </motion.div>
@@ -287,6 +346,9 @@ function SensitivityModal({
   );
 }
 
+/* ============================================================
+   ScenarioCard
+   ============================================================ */
 function ScenarioCard({
   title,
   description,
@@ -305,33 +367,43 @@ function ScenarioCard({
   return (
     <motion.div
       layout
-      initial={{ opacity: 0, y: reducedMotion ? 0 : 12 }}
+      initial={{ opacity: 0, y: reducedMotion ? 0 : 10 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: reducedMotion ? 0 : 0.3 }}
-      className="rounded-2xl border border-[#F5EFE7] bg-white p-4 shadow-sm sm:p-5"
+      className="rounded-xl border border-[#E5D5BF] bg-white p-4 shadow-sm"
     >
-      <div className="mb-4 flex items-start justify-between gap-3">
+      <div className="mb-3 flex items-start justify-between gap-2">
         <div>
-          <h3 className="font-extrabold text-[#4D5938]">{title}</h3>
-          <p className="mt-1 text-[10px] leading-4 text-[#7B5B4A]">{description}</p>
+          <h3 className="text-sm font-extrabold text-[#2D1B0E]">{title}</h3>
+          <p className="mt-0.5 text-[10px] text-[#96754F]">{description}</p>
         </div>
         <span className="mt-1 h-3 w-3 rounded-full" style={{ backgroundColor: color }} />
       </div>
-      <div className="mb-4 flex flex-wrap gap-1.5">
-        {criteria.map((criterion) => (
-          <span key={criterion} className="rounded-full bg-[#FAF6F0] px-2 py-1 text-[9px] font-semibold text-[#7B5B4A]">
-            {criteriaLabels[criterion]} <b className="text-[#4D5938]">{weights[criterion]}٪</b>
+      <div className="mb-3 flex flex-wrap gap-1">
+        {CRITERIA.map((c) => (
+          <span key={c} className="rounded-full bg-[#FAF3E8] px-2 py-0.5 text-[9px] font-semibold text-[#6B4A2E]">
+            {CRITERIA_LABELS[c]} <b className="text-[#6B3A1F]">{weights[c]}%</b>
           </span>
         ))}
       </div>
-      <ol className="space-y-2">
-        {rankedZones.slice(0, 3).map((zone, index) => (
-          <motion.li layout key={zone.id} className="flex items-center gap-2.5 rounded-xl bg-[#FAF6F0] px-3 py-2">
-            <span className="grid h-6 w-6 shrink-0 place-items-center rounded-lg text-[10px] font-extrabold text-white" style={{ backgroundColor: color }}>
-              {index + 1}
+      <ol className="space-y-1.5">
+        {rankedZones.slice(0, 3).map((zone, i) => (
+          <motion.li
+            layout
+            key={zone.id}
+            className="flex items-center gap-2 rounded-lg bg-[#FAF3E8] px-2.5 py-1.5"
+          >
+            <span
+              className="grid h-5 w-5 shrink-0 place-items-center rounded-md text-[9px] font-extrabold text-white"
+              style={{ backgroundColor: color }}
+            >
+              {i + 1}
             </span>
-            <span className="min-w-0 flex-1 truncate text-[11px] font-bold text-[#4D5938]">{zone.name}</span>
-            <span className="text-[10px] font-extrabold tabular-nums text-[#4D5938]">{(zone.score * 100).toFixed(1)}٪</span>
+            <span className="min-w-0 flex-1 truncate text-[10px] font-bold text-[#2D1B0E]">
+              {zone.name}
+            </span>
+            <span className="text-[10px] font-extrabold tabular-nums text-[#6B3A1F]">
+              {(zone.score * 100).toFixed(1)}%
+            </span>
           </motion.li>
         ))}
       </ol>
@@ -339,443 +411,834 @@ function ScenarioCard({
   );
 }
 
+/* ============================================================
+   Main
+   ============================================================ */
 export default function PrioritiesPage({ userRole }: PrioritiesPageProps) {
-  const shouldReduceMotion = useReducedMotion();
-  const [weights, setWeights] = useState<Weights>(defaultWeights);
+  const shouldReduceMotion = useReducedMotion() ?? false;
+
+  const [weights, setWeights] = useState<Weights>(() => {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) return JSON.parse(saved);
+    } catch {
+      /* ignore */
+    }
+    return DEFAULT_WEIGHTS;
+  });
+
+  const [history, setHistory] = useState<Weights[]>([]);
+  const [future, setFuture] = useState<Weights[]>([]);
+  const [previousRanks, setPreviousRanks] = useState<Map<number, number>>(() => {
+    const initial = rankZones(DEFAULT_WEIGHTS);
+    return new Map(initial.map((z, i) => [z.id, i]));
+  });
+
   const [isRunning, setIsRunning] = useState(false);
   const [runComplete, setRunComplete] = useState(false);
   const [showScenarios, setShowScenarios] = useState(false);
   const [showSensitivity, setShowSensitivity] = useState(false);
+  const [viewMode, setViewMode] = useState<ViewMode>('cards');
+  const [copied, setCopied] = useState(false);
+  const [activePreset, setActivePreset] = useState<string | null>(null);
 
-  const totalWeight = useMemo(
-    () => Object.values(weights).reduce((sum, value) => sum + value, 0),
-    [weights],
-  );
-  const weightsAreValid = totalWeight === 100;
-  const rankedZones = useMemo(() => rankZones(weights), [weights]);
-  const scenarioComparisons = useMemo(() => [
-    { title: 'الأوزان الحالية', description: 'الترتيب حسب إعداداتك الحالية', weights, color: '#3E2A20', rankedZones },
-    {
-      title: 'التعافي السريع',
-      description: 'تركيز أعلى على الضرر والسكان',
-      weights: rapidRecoveryWeights,
-      color: '#8D6032',
-      rankedZones: rankZones(rapidRecoveryWeights),
-    },
-  ], [weights, rankedZones]);
-
-  const sensitivityItems = useMemo(() => {
-    const topZone = rankedZones[0];
-    if (!topZone) return [];
-    const baseScore = getScore(topZone, weights);
-    return criteria.map((criterion) => {
-      const lowerScore = getScore(topZone, varyWeight(weights, criterion, -10));
-      const higherScore = getScore(topZone, varyWeight(weights, criterion, 10));
-      return {
-        key: criterion,
-        label: criteriaLabels[criterion],
-        low: (lowerScore - baseScore) * 100,
-        high: (higherScore - baseScore) * 100,
-      };
-    }).sort((a, b) => Math.max(Math.abs(b.low), Math.abs(b.high)) - Math.max(Math.abs(a.low), Math.abs(a.high)));
-  }, [rankedZones, weights]);
-
+  /* Persist weights */
   useEffect(() => {
-    if (!isRunning) return undefined;
-    const timeout = window.setTimeout(() => {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(weights));
+    } catch {
+      /* ignore */
+    }
+  }, [weights]);
+
+  /* Run simulation */
+  useEffect(() => {
+    if (!isRunning) return;
+    const t = setTimeout(() => {
       setIsRunning(false);
       setRunComplete(true);
-    }, 850);
-    return () => window.clearTimeout(timeout);
+      setPreviousRanks(new Map(rankedZones.map((z, i) => [z.id, i])));
+    }, 700);
+    return () => clearTimeout(t);
   }, [isRunning]);
 
+  const totalWeight = useMemo(
+    () => Object.values(weights).reduce((s, v) => s + v, 0),
+    [weights]
+  );
+  const weightsAreValid = totalWeight === 100;
+
+  const rankedZones = useMemo(() => {
+    const zones = rankZones(weights);
+    return zones.map((z) => {
+      const prev = previousRanks.get(z.id);
+      const current = zones.findIndex((x) => x.id === z.id);
+      return {
+        ...z,
+        rankChange: prev !== undefined ? prev - current : undefined,
+      };
+    });
+  }, [weights, previousRanks]);
+
+  const scenarioComparisons = useMemo(
+    () => [
+      { title: 'الأوزان الحالية', description: 'الترتيب حسب إعداداتك', weights, color: '#6B3A1F', rankedZones },
+      { title: 'التعافي السريع', description: 'تركيز أعلى على الضرر والسكان', weights: PRESETS[1].weights, color: '#B87333', rankedZones: rankZones(PRESETS[1].weights) },
+    ],
+    [weights, rankedZones]
+  );
+
+  const sensitivityItems = useMemo(() => {
+    const top = rankedZones[0];
+    if (!top) return [];
+    const base = scoreZone(top, weights);
+    return CRITERIA.map((c) => {
+      const low = scoreZone(top, varyWeight(weights, c, -10));
+      const high = scoreZone(top, varyWeight(weights, c, 10));
+      return {
+        key: c,
+        label: CRITERIA_LABELS[c],
+        low: (low - base) * 100,
+        high: (high - base) * 100,
+      };
+    }).sort(
+      (a, b) => Math.max(Math.abs(b.low), Math.abs(b.high)) - Math.max(Math.abs(a.low), Math.abs(a.high))
+    );
+  }, [rankedZones, weights]);
+
+  /* Handlers */
+  const applyWeights = useCallback(
+    (next: Weights, presetId?: string) => {
+      setHistory((h) => [...h.slice(-19), weights]);
+      setFuture([]);
+      setWeights(next);
+      setRunComplete(false);
+      setActivePreset(presetId ?? null);
+    },
+    [weights]
+  );
+
   const handleWeightChange = (key: Criterion, value: number) => {
-    setWeights((previous) => ({ ...previous, [key]: value }));
-    setRunComplete(false);
+    const next = { ...weights, [key]: value };
+    applyWeights(next);
   };
 
-  const handleRunAlgorithm = () => {
+  const handleApplyPreset = (preset: Scenario) => {
+    applyWeights(preset.weights, preset.id);
+    setTimeout(() => setIsRunning(true), 100);
+  };
+
+  const handleRun = () => {
     if (!weightsAreValid || isRunning) return;
     setRunComplete(false);
     setIsRunning(true);
   };
 
   const handleReset = () => {
-    setWeights(defaultWeights);
+    applyWeights(DEFAULT_WEIGHTS);
+    setActivePreset(null);
+  };
+
+  const handleUndo = () => {
+    if (history.length === 0) return;
+    const prev = history[history.length - 1];
+    setHistory((h) => h.slice(0, -1));
+    setFuture((f) => [weights, ...f]);
+    setWeights(prev);
     setRunComplete(false);
   };
 
-  const shortage = 100 - totalWeight;
-  const recommendations: Array<Recommendation & { icon: LucideIcon; label: string }> = [
-    { ...initialRecommendations[0], icon: CheckCircle2, label: 'فرصة واعدة' },
-    { ...initialRecommendations[1], icon: AlertTriangle, label: 'تنبيه ميداني' },
-    { ...initialRecommendations[2], icon: Sparkles, label: 'فرصة تحسين' },
-  ];
+  const handleRedo = () => {
+    if (future.length === 0) return;
+    const next = future[0];
+    setFuture((f) => f.slice(1));
+    setHistory((h) => [...h, weights]);
+    setWeights(next);
+    setRunComplete(false);
+  };
 
+  const handleExport = () => {
+    const rows = [
+      ['المنطقة', 'الدرجة', ...CRITERIA.map((c) => CRITERIA_LABELS[c])].join(','),
+      ...rankedZones.map((z) =>
+        [
+          `"${z.name}"`,
+          (z.score * 100).toFixed(1),
+          ...CRITERIA.map((c) => (z.contributions[c] * 100).toFixed(1)),
+        ].join(',')
+      ),
+    ].join('\n');
+    const blob = new Blob(['\uFEFF' + rows], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `priorities-${Date.now()}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const handleCopy = () => {
+    const text = rankedZones
+      .map((z, i) => `${i + 1}. ${z.name} — ${(z.score * 100).toFixed(1)}%`)
+      .join('\n');
+    navigator.clipboard?.writeText(text).then(() => {
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1500);
+    });
+  };
+
+  const shortage = 100 - totalWeight;
+  const canUndo = history.length > 0;
+  const canRedo = future.length > 0;
+
+  /* ============================================================
+     Render
+     ============================================================ */
   return (
     <MainLayout userRole={userRole}>
-      <style>{`
-        .priorities-range {
-          appearance: none;
-          -webkit-appearance: none;
-          height: 8px;
-          border-radius: 9999px;
-          background: linear-gradient(to left, #5C4033 0%, #B5654A 100%);
-          outline: none;
-        }
-        .priorities-range::-webkit-slider-thumb {
-          appearance: none;
-          -webkit-appearance: none;
-          width: 19px;
-          height: 19px;
-          border: 3px solid white;
-          border-radius: 50%;
-          background: #B5654A;
-          box-shadow: 0 0 0 2px #5C4033, 0 0 14px rgb(181 101 74 / 65%);
-          cursor: grab;
-          transition: box-shadow 180ms ease, transform 180ms ease;
-        }
-        .priorities-range:active::-webkit-slider-thumb {
-          transform: scale(1.12);
-          cursor: grabbing;
-        }
-        .priorities-range::-moz-range-track {
-          height: 8px;
-          border-radius: 9999px;
-          background: linear-gradient(to left, #5C4033 0%, #B5654A 100%);
-        }
-        .priorities-range::-moz-range-thumb {
-          width: 14px;
-          height: 14px;
-          border: 3px solid white;
-          border-radius: 50%;
-          background: #B5654A;
-          box-shadow: 0 0 0 2px #5C4033, 0 0 14px rgb(181 101 74 / 65%);
-          cursor: grab;
-        }
-        @media (prefers-reduced-motion: reduce) {
-          .priorities-range::-webkit-slider-thumb { transition: none; }
-        }
-      `}</style>
-
       <motion.div
-        dir="rtl"
-        className="space-y-6 pb-8"
-        variants={pageVariants}
+        className="space-y-5 pb-8"
+        variants={{
+          hidden: { opacity: 0 },
+          visible: { opacity: 1, transition: { staggerChildren: 0.06 } },
+        }}
         initial="hidden"
         animate="visible"
       >
+        {/* ============ HERO ============ */}
         <motion.header
-          variants={itemVariants}
-          className="relative overflow-hidden rounded-[26px] bg-gradient-to-l from-[#5C4033] via-[#5C4033] to-[#7B5B4A] p-6 text-white shadow-xl shadow-[#5C4033]/10 sm:p-8"
+          variants={{ hidden: { opacity: 0, y: 14 }, visible: { opacity: 1, y: 0 } }}
+          className="relative overflow-hidden rounded-2xl bg-gradient-to-l from-[#3D2317] via-[#2D1B0E] to-[#1A0F0A] p-6 text-white shadow-xl sm:p-8"
         >
-          <div className="pointer-events-none absolute -left-12 -top-20 h-56 w-56 rounded-full bg-amber-400/15 blur-3xl" />
-          <div className="relative flex flex-wrap items-end justify-between gap-5">
+          <div className="pointer-events-none absolute -left-10 -top-20 h-56 w-56 rounded-full bg-[#B87333]/25 blur-3xl" />
+          <div className="pointer-events-none absolute -bottom-20 right-10 h-56 w-56 rounded-full bg-[#E8B67A]/15 blur-3xl" />
+          <div className="relative flex flex-wrap items-end justify-between gap-4">
             <div>
-              <span className="mb-3 inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-1.5 text-xs font-semibold text-blue-50">
-                <Sparkles className="h-3.5 w-3.5 text-amber-300" />
+              <span className="mb-2 inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-1.5 text-xs font-semibold text-[#E8B67A]">
+                <Sparkles className="h-3.5 w-3.5" />
                 تخطيط ذكي قائم على الأثر
               </span>
-              <h1 className="dashboard-heading text-3xl font-extrabold tracking-tight sm:text-4xl">ترتيب الأولويات</h1>
-              <p className="mt-2 max-w-2xl text-sm leading-6 text-white/75 sm:text-base">
+              <h1 className="text-2xl font-extrabold tracking-tight sm:text-3xl">ترتيب الأولويات</h1>
+              <p className="mt-2 max-w-xl text-sm text-white/70">
                 وازن معايير التعافي وشاهد كيف يتغير ترتيب المناطق لحظياً.
               </p>
             </div>
-            <div className="rounded-2xl border border-white/15 bg-white/10 px-4 py-3 backdrop-blur">
+            <div className="rounded-xl border border-white/15 bg-white/10 px-4 py-2.5 text-center backdrop-blur">
               <p className="text-[10px] font-semibold text-white/60">مناطق ضمن التحليل</p>
-              <p className="mt-1 text-2xl font-extrabold tabular-nums">{initialZones.length}</p>
+              <p className="mt-0.5 text-2xl font-extrabold tabular-nums">{INITIAL_ZONES.length}</p>
             </div>
           </div>
         </motion.header>
 
-        <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-[minmax(300px,0.82fr)_minmax(0,1.18fr)]">
-          <motion.div variants={itemVariants} className="space-y-4">
-            <Card className="!rounded-[22px] !border-[#F5EFE7] shadow-sm">
-              <div className="mb-6 flex items-start justify-between gap-3">
-                <div>
-                  <p className="text-xs font-bold text-[#7B5B4A]">معايير التقييم</p>
-                  <h2 className="mt-1 text-lg font-extrabold text-[#3E2A20]">أوزان الأولوية</h2>
-                </div>
-                <span className="grid h-10 w-10 place-items-center rounded-xl bg-[#FAF6F0] text-[#3E2A20]">
-                  <SlidersHorizontal className="h-5 w-5" />
-                </span>
-              </div>
-
-              <div className="space-y-6">
-                {criteria.map((key) => (
-                  <div key={key}>
-                    <div className="mb-2 flex items-center justify-between gap-3">
-                      <label htmlFor={`priority-weight-${key}`} className="text-xs font-bold text-[#4D5938]">
-                        {criteriaLabels[key]}
-                      </label>
-                      <motion.span
-                        key={`${key}-${weights[key]}`}
-                        initial={{ opacity: 0.55, y: 3 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        className="min-w-12 rounded-lg bg-[#FAF6F0] px-2 py-1 text-center text-xs font-extrabold tabular-nums text-[#3E2A20]"
-                      >
-                        {weights[key]}%
-                      </motion.span>
-                    </div>
-                    <input
-                      id={`priority-weight-${key}`}
-                      type="range"
-                      min="0"
-                      max="100"
-                      step="1"
-                      value={weights[key]}
-                      aria-label={`${criteriaLabels[key]}: ${weights[key]} بالمئة`}
-                      onChange={(event) => handleWeightChange(key, Number(event.target.value))}
-                      className="priorities-range w-full cursor-pointer focus-visible:ring-2 focus-visible:ring-amber-300 focus-visible:ring-offset-4"
-                    />
+        {/* ============ PRESETS BAR ============ */}
+        <motion.section
+          variants={{ hidden: { opacity: 0 }, visible: { opacity: 1 } }}
+          className="overflow-x-auto"
+        >
+          <div className="flex min-w-max gap-2">
+            {PRESETS.map((preset) => {
+              const Icon = preset.icon;
+              const active = activePreset === preset.id;
+              return (
+                <button
+                  key={preset.id}
+                  onClick={() => handleApplyPreset(preset)}
+                  className={`group flex items-center gap-2 rounded-xl border px-3 py-2 text-xs font-bold transition ${
+                    active
+                      ? 'border-[#B87333] bg-[#B87333]/10 text-[#6B3A1F] shadow-sm'
+                      : 'border-[#E5D5BF] bg-white text-[#6B4A2E] hover:border-[#B87333]/40 hover:bg-[#FAF3E8]'
+                  }`}
+                >
+                  <span
+                    className="grid h-6 w-6 place-items-center rounded-lg"
+                    style={{ backgroundColor: `${preset.color}20`, color: preset.color }}
+                  >
+                    <Icon className="h-3 w-3" />
+                  </span>
+                  <div className="text-right">
+                    <p className="text-[11px] font-extrabold">{preset.label}</p>
+                    <p className="text-[9px] font-normal text-[#96754F]">{preset.description}</p>
                   </div>
-                ))}
+                </button>
+              );
+            })}
+          </div>
+        </motion.section>
+
+        {/* ============ MAIN GRID ============ */}
+        <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[minmax(300px,0.85fr)_minmax(0,1.15fr)]">
+          {/* ========== LEFT: Weights ========== */}
+          <motion.div variants={{ hidden: { opacity: 0 }, visible: { opacity: 1 } }} className="space-y-3">
+            <div className="rounded-2xl border border-[#E5D5BF] bg-white p-4 shadow-sm">
+              <div className="mb-4 flex items-start justify-between gap-2">
+                <div>
+                  <p className="text-[10px] font-bold text-[#96754F]">معايير التقييم</p>
+                  <h2 className="mt-0.5 text-base font-extrabold text-[#2D1B0E]">أوزان الأولوية</h2>
+                </div>
+                <div className="flex items-center gap-1">
+                  <button
+                    onClick={handleUndo}
+                    disabled={!canUndo}
+                    className="grid h-7 w-7 place-items-center rounded text-[#96754F] transition hover:bg-[#FAF3E8] hover:text-[#6B3A1F] disabled:opacity-30"
+                    aria-label="تراجع"
+                    title="تراجع (Ctrl+Z)"
+                  >
+                    <Undo2 className="h-3.5 w-3.5" />
+                  </button>
+                  <button
+                    onClick={handleRedo}
+                    disabled={!canRedo}
+                    className="grid h-7 w-7 place-items-center rounded text-[#96754F] transition hover:bg-[#FAF3E8] hover:text-[#6B3A1F] disabled:opacity-30"
+                    aria-label="إعادة"
+                    title="إعادة (Ctrl+Y)"
+                  >
+                    <Redo2 className="h-3.5 w-3.5" />
+                  </button>
+                </div>
               </div>
 
-              <div className="mt-6 border-t border-[#F5EFE7] pt-5">
-                <div className="mb-4 flex items-center justify-between gap-3">
-                  <span className="text-xs font-bold text-[#4D5938]">إجمالي الأوزان</span>
-                  <motion.span
-                    aria-live="polite"
-                    animate={shouldReduceMotion ? undefined : { scale: [1, 1.035, 1] }}
-                    transition={{ duration: 2.2, repeat: Infinity, ease: 'easeInOut' }}
-                    className={`inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-sm font-extrabold tabular-nums ${
-                      weightsAreValid ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'
+              <div className="space-y-4">
+                {CRITERIA.map((key) => {
+                  const Icon = CRITERIA_ICONS[key];
+                  return (
+                    <div key={key}>
+                      <div className="mb-1.5 flex items-center justify-between gap-2">
+                        <label
+                          htmlFor={`w-${key}`}
+                          className="flex items-center gap-1.5 text-[11px] font-bold text-[#2D1B0E]"
+                        >
+                          <Icon
+                            className="h-3 w-3"
+                            style={{ color: CRITERIA_COLORS[key] }}
+                          />
+                          {CRITERIA_LABELS[key]}
+                        </label>
+                        <motion.span
+                          key={`${key}-${weights[key]}`}
+                          initial={{ opacity: 0.5, y: 2 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          className="rounded-md bg-[#FAF3E8] px-1.5 py-0.5 text-[10px] font-extrabold tabular-nums text-[#6B3A1F]"
+                        >
+                          {weights[key]}%
+                        </motion.span>
+                      </div>
+                      <input
+                        id={`w-${key}`}
+                        type="range"
+                        min={0}
+                        max={100}
+                        step={1}
+                        value={weights[key]}
+                        aria-label={`${CRITERIA_LABELS[key]}: ${weights[key]} بالمئة`}
+                        onChange={(e) => handleWeightChange(key, Number(e.target.value))}
+                        className="priorities-range w-full cursor-pointer"
+                        style={{
+                          background: `linear-gradient(to left, ${CRITERIA_COLORS[key]} 0%, ${CRITERIA_COLORS[key]}40 100%)`,
+                        }}
+                      />
+                    </div>
+                  );
+                })}
+              </div>
+
+              {/* Total */}
+              <div className="mt-4 border-t border-[#E5D5BF]/60 pt-3">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[11px] font-bold text-[#2D1B0E]">إجمالي الأوزان</span>
+                  <span
+                    className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-extrabold tabular-nums ${
+                      weightsAreValid
+                        ? 'bg-[#6B7A4A]/15 text-[#6B7A4A]'
+                        : 'bg-red-100 text-red-700'
                     }`}
                   >
-                    <span className={`h-2 w-2 rounded-full ${weightsAreValid ? 'bg-emerald-500' : 'bg-rose-500'}`} />
+                    <span
+                      className={`h-1.5 w-1.5 rounded-full ${
+                        weightsAreValid ? 'bg-[#6B7A4A]' : 'bg-red-500'
+                      }`}
+                    />
                     {totalWeight}%
-                    <span className="text-[9px] font-bold">{weightsAreValid ? 'متوازن' : 'غير متوازن'}</span>
-                  </motion.span>
+                    <span className="text-[9px] opacity-70">
+                      {weightsAreValid ? 'متوازن' : 'غير متوازن'}
+                    </span>
+                  </span>
                 </div>
-
-                <AnimatePresence mode="wait">
+                <AnimatePresence>
                   {!weightsAreValid && (
                     <motion.p
-                      key="weight-warning"
                       initial={{ opacity: 0, height: 0 }}
                       animate={{ opacity: 1, height: 'auto' }}
                       exit={{ opacity: 0, height: 0 }}
-                      className="mb-3 overflow-hidden text-[11px] leading-5 text-rose-700"
+                      className="mt-1.5 overflow-hidden text-[10px] text-red-700"
                     >
-                      {shortage > 0 ? `متبقٍ ${shortage}% للوصول إلى 100%.` : `تجاوزت المجموع بمقدار ${Math.abs(shortage)}%.`}
+                      {shortage > 0
+                        ? `متبقٍ ${shortage}% للوصول إلى 100%.`
+                        : `تجاوزت المجموع بمقدار ${Math.abs(shortage)}%.`}
                     </motion.p>
                   )}
                 </AnimatePresence>
 
-                <div className="flex gap-2">
-                  <Button
-                    type="button"
-                    onClick={handleRunAlgorithm}
+                <div className="mt-3 flex gap-2">
+                  <button
+                    onClick={handleRun}
                     disabled={!weightsAreValid || isRunning}
-                    className="!min-h-11 !flex-1 !rounded-xl !bg-gradient-to-l !from-[#5C4033] !to-[#3E2A20] !text-sm !text-white !shadow-md !shadow-[#5C4033]/15 hover:!-translate-y-0.5 disabled:!translate-y-0"
+                    className="flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-gradient-to-l from-[#B87333] to-[#6B3A1F] px-3 py-2.5 text-xs font-bold text-white shadow-md transition hover:shadow-lg disabled:opacity-50"
                   >
                     {isRunning ? (
-                      <><RefreshCw className="h-4 w-4 animate-spin" /> جارٍ إعادة الترتيب...</>
+                      <>
+                        <RefreshCw className="h-3.5 w-3.5 animate-spin" />
+                        جارٍ إعادة الترتيب...
+                      </>
                     ) : runComplete ? (
-                      <><CheckCircle2 className="h-4 w-4" /> تم تحديث الأولويات</>
+                      <>
+                        <CheckCircle2 className="h-3.5 w-3.5" />
+                        تم التحديث
+                      </>
                     ) : (
-                      <><SlidersHorizontal className="h-4 w-4" /> تطبيق الأوزان</>
+                      <>
+                        <SlidersHorizontal className="h-3.5 w-3.5" />
+                        تطبيق
+                      </>
                     )}
-                  </Button>
+                  </button>
                   <button
-                    type="button"
                     onClick={handleReset}
-                    aria-label="إعادة الأوزان الافتراضية"
-                    className="grid h-11 w-11 shrink-0 place-items-center rounded-xl border border-[#F5EFE7] bg-white text-[#7B5B4A] transition hover:border-amber-200 hover:bg-amber-50 hover:text-amber-700"
+                    aria-label="إعادة افتراضية"
+                    className="grid h-9 w-9 shrink-0 place-items-center rounded-lg border border-[#E5D5BF] bg-white text-[#96754F] transition hover:bg-[#FAF3E8] hover:text-[#6B3A1F]"
+                    title="إعادة افتراضية"
                   >
-                    <RotateCcw className="h-4 w-4" />
+                    <RotateCcw className="h-3.5 w-3.5" />
                   </button>
                 </div>
               </div>
-            </Card>
+            </div>
 
-            <Button
-              type="button"
-              variant="ghost"
+            {/* Sensitivity button */}
+            <button
               onClick={() => setShowSensitivity(true)}
-              className="!min-h-12 !w-full !justify-between !rounded-2xl !border !border-[#F5EFE7] !bg-white !px-4 !text-sm !text-[#3E2A20] shadow-sm hover:!border-blue-200 hover:!bg-blue-50/60"
+              className="flex w-full items-center justify-between gap-2 rounded-xl border border-[#E5D5BF] bg-white px-3.5 py-2.5 text-xs font-bold text-[#2D1B0E] shadow-sm transition hover:border-[#4A6372]/40 hover:bg-[#4A6372]/5"
             >
               <span className="flex items-center gap-2">
-                <BarChart3 className="h-4 w-4 text-blue-600" />
-                تحليل حساسية الأوزان
+                <BarChart3 className="h-3.5 w-3.5 text-[#4A6372]" />
+                تحليل الحساسية
               </span>
-              <span className="text-[10px] font-semibold text-[#7B5B4A]">عرض مخطط Tornado</span>
-            </Button>
+              <span className="text-[10px] font-normal text-[#96754F]">Tornado Chart</span>
+            </button>
           </motion.div>
 
-          <motion.div variants={itemVariants} className="min-w-0 space-y-5">
-            <Card className="!rounded-[22px] !border-[#F5EFE7] !bg-gradient-to-br !from-white !to-[#FAF6F0] shadow-sm">
-              <div className="mb-4 flex items-center justify-between gap-3">
-                <div className="flex items-center gap-3">
-                  <motion.span
-                    animate={shouldReduceMotion ? undefined : { scale: [1, 1.08, 1], rotate: [0, -5, 0] }}
-                    transition={{ duration: 2.4, repeat: Infinity, ease: 'easeInOut' }}
-                    className="grid h-10 w-10 place-items-center rounded-2xl bg-amber-50 text-amber-600"
-                  >
-                    <Lightbulb className="h-5 w-5" />
-                  </motion.span>
+          {/* ========== RIGHT: Results ========== */}
+          <motion.div variants={{ hidden: { opacity: 0 }, visible: { opacity: 1 } }} className="min-w-0 space-y-3">
+            {/* Recommendations */}
+            <div className="rounded-2xl border border-[#E5D5BF] bg-gradient-to-br from-white to-[#FAF3E8] p-4 shadow-sm">
+              <div className="mb-3 flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <span className="grid h-8 w-8 place-items-center rounded-lg bg-[#E8B67A]/30 text-[#8B6F47]">
+                    <Lightbulb className="h-4 w-4" />
+                  </span>
                   <div>
-                    <p className="text-xs font-bold text-[#7B5B4A]">قراءة ذكية للبيانات</p>
-                    <h2 className="text-base font-extrabold text-[#3E2A20]">التوصيات الذكية</h2>
+                    <p className="text-[10px] font-bold text-[#96754F]">قراءة ذكية</p>
+                    <h2 className="text-sm font-extrabold text-[#2D1B0E]">التوصيات الذكية</h2>
                   </div>
                 </div>
-                <span className="hidden rounded-full bg-white px-2.5 py-1 text-[9px] font-bold text-[#7B5B4A] sm:inline-flex">
-                  {recommendations.length} توصيات
+                <span className="rounded-full bg-white px-2 py-0.5 text-[9px] font-bold text-[#96754F]">
+                  {RECOMMENDATIONS.length}
                 </span>
               </div>
-
-              <motion.div className="grid grid-cols-1 gap-2.5" variants={pageVariants} initial="hidden" animate="visible">
-                {recommendations.map((recommendation) => {
-                  const RecommendationIcon = recommendation.icon;
+              <div className="space-y-2">
+                {RECOMMENDATIONS.map((r) => {
+                  const Icon = r.icon;
+                  const tone = {
+                    success: 'border-[#6B7A4A]/30 bg-[#6B7A4A]/5',
+                    warning: 'border-red-200 bg-red-50',
+                    info: 'border-[#4A6372]/30 bg-[#4A6372]/5',
+                  }[r.type];
+                  const iconTone = {
+                    success: 'text-[#6B7A4A]',
+                    warning: 'text-red-600',
+                    info: 'text-[#4A6372]',
+                  }[r.type];
                   return (
                     <motion.div
-                      key={recommendation.id}
-                      variants={itemVariants}
-                      whileHover={shouldReduceMotion ? undefined : { y: -2 }}
-                      className={`flex items-start gap-3 rounded-2xl border p-3.5 ${recommendationStyles[recommendation.type]}`}
+                      key={r.id}
+                      whileHover={shouldReduceMotion ? undefined : { x: -2 }}
+                      className={`flex items-start gap-2.5 rounded-xl border p-2.5 ${tone}`}
                     >
-                      <motion.span
-                        animate={shouldReduceMotion ? undefined : { scale: [1, 1.1, 1] }}
-                        transition={{ duration: 2, repeat: Infinity, ease: 'easeInOut', delay: recommendation.id * 0.12 }}
-                        className="mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-white/80 shadow-sm"
-                      >
-                        <RecommendationIcon className="h-4 w-4" />
-                      </motion.span>
-                      <div>
-                        <p className="mb-1 text-[10px] font-extrabold opacity-70">{recommendation.label}</p>
-                        <p className="text-xs leading-5">{recommendation.text}</p>
+                      <Icon className={`mt-0.5 h-3.5 w-3.5 shrink-0 ${iconTone}`} />
+                      <div className="min-w-0">
+                        <p className="mb-0.5 text-[9px] font-extrabold uppercase tracking-wider opacity-70">
+                          {r.label}
+                        </p>
+                        <p className="text-[11px] leading-5 text-[#2D1B0E]">{r.text}</p>
                       </div>
                     </motion.div>
                   );
                 })}
-              </motion.div>
-            </Card>
-
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <p className="text-xs font-bold text-[#7B5B4A]">تخصيص الموارد</p>
-                <h2 className="mt-1 text-lg font-extrabold text-[#3E2A20]">المناطق حسب الأولوية</h2>
               </div>
-              <button
-                type="button"
-                aria-pressed={showScenarios}
-                onClick={() => setShowScenarios((shown) => !shown)}
-                className={`inline-flex min-h-10 items-center gap-2 rounded-xl border px-3.5 text-xs font-bold transition ${
-                  showScenarios ? 'border-[#3E2A20] bg-[#3E2A20] text-white shadow-md' : 'border-[#F5EFE7] bg-white text-[#4D5938] hover:border-amber-300 hover:bg-amber-50/50'
-                }`}
-              >
-                <BarChart3 className="h-4 w-4" />
-                {showScenarios ? 'إخفاء مقارنة السيناريوهات' : 'مقارنة السيناريوهات'}
-              </button>
             </div>
 
+            {/* Toolbar */}
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <p className="text-[10px] font-bold text-[#96754F]">تخصيص الموارد</p>
+                <h2 className="text-base font-extrabold text-[#2D1B0E]">المناطق حسب الأولوية</h2>
+              </div>
+              <div className="flex items-center gap-1.5">
+                <div className="flex items-center gap-0.5 rounded-lg border border-[#E5D5BF] bg-white p-0.5">
+                  {[
+                    { id: 'cards' as const, icon: SlidersHorizontal, label: 'بطاقات' },
+                    { id: 'chart' as const, icon: LineChart, label: 'مخطط' },
+                    { id: 'table' as const, icon: Table2, label: 'جدول' },
+                  ].map((v) => {
+                    const Icon = v.icon;
+                    const active = viewMode === v.id;
+                    return (
+                      <button
+                        key={v.id}
+                        onClick={() => setViewMode(v.id)}
+                        className={`grid h-7 w-7 place-items-center rounded transition ${
+                          active ? 'bg-[#6B3A1F] text-white' : 'text-[#6B4A2E] hover:bg-[#FAF3E8]'
+                        }`}
+                        aria-label={v.label}
+                        aria-pressed={active}
+                        title={v.label}
+                      >
+                        <Icon className="h-3 w-3" />
+                      </button>
+                    );
+                  })}
+                </div>
+                <button
+                  onClick={handleCopy}
+                  className="grid h-8 w-8 place-items-center rounded-lg border border-[#E5D5BF] bg-white text-[#6B4A2E] transition hover:bg-[#FAF3E8]"
+                  title={copied ? 'تم النسخ' : 'نسخ الترتيب'}
+                  aria-label="نسخ الترتيب"
+                >
+                  {copied ? (
+                    <Check className="h-3.5 w-3.5 text-[#6B7A4A]" />
+                  ) : (
+                    <Copy className="h-3.5 w-3.5" />
+                  )}
+                </button>
+                <button
+                  onClick={handleExport}
+                  className="grid h-8 w-8 place-items-center rounded-lg border border-[#E5D5BF] bg-white text-[#6B4A2E] transition hover:bg-[#FAF3E8]"
+                  title="تصدير CSV"
+                  aria-label="تصدير CSV"
+                >
+                  <Download className="h-3.5 w-3.5" />
+                </button>
+                <button
+                  onClick={() => setShowScenarios((v) => !v)}
+                  className={`flex h-8 items-center gap-1 rounded-lg border px-2 text-[10px] font-bold transition ${
+                    showScenarios
+                      ? 'border-[#6B3A1F] bg-[#6B3A1F] text-white'
+                      : 'border-[#E5D5BF] bg-white text-[#6B4A2E] hover:bg-[#FAF3E8]'
+                  }`}
+                  aria-pressed={showScenarios}
+                >
+                  <BarChart3 className="h-3 w-3" />
+                  سيناريوهات
+                </button>
+              </div>
+            </div>
+
+            {/* Scenario comparison */}
             <AnimatePresence initial={false}>
               {showScenarios && (
-                <motion.section
-                  key="scenario-comparison"
-                  aria-label="مقارنة سيناريوهات الأوزان"
-                  initial={{ opacity: 0, height: 0, y: 8 }}
-                  animate={{ opacity: 1, height: 'auto', y: 0 }}
-                  exit={{ opacity: 0, height: 0, y: 8 }}
-                  transition={{ duration: shouldReduceMotion ? 0 : 0.28 }}
+                <motion.div
+                  initial={{ opacity: 0, height: 0 }}
+                  animate={{ opacity: 1, height: 'auto' }}
+                  exit={{ opacity: 0, height: 0 }}
                   className="overflow-hidden"
                 >
-                  <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
-                    {scenarioComparisons.map((scenario) => (
+                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                    {scenarioComparisons.map((s) => (
                       <ScenarioCard
-                        key={scenario.title}
-                        {...scenario}
-                        reducedMotion={Boolean(shouldReduceMotion)}
+                        key={s.title}
+                        {...s}
+                        reducedMotion={shouldReduceMotion}
                       />
                     ))}
                   </div>
-                </motion.section>
+                </motion.div>
               )}
             </AnimatePresence>
 
-            <div className="flex items-center justify-between gap-3 rounded-xl border border-[#F5EFE7] bg-white/80 px-3.5 py-2.5 text-[10px]">
-              <span className="flex items-center gap-2 font-semibold text-[#7B5B4A]">
-                <span className={`h-2 w-2 rounded-full ${weightsAreValid ? 'bg-emerald-500' : 'bg-rose-500'}`} />
-                {weightsAreValid ? 'الترتيب محدث حسب الأوزان الحالية' : 'اضبط المجموع على 100% لتطبيق الترتيب'}
-              </span>
-              <span className="text-[#7B5B4A]">الترتيب يتغير مباشرةً مع الأوزان</span>
-            </div>
-
-            <AnimatePresence initial={false} mode="popLayout">
-              {rankedZones.map((zone, index) => (
+            {/* Results */}
+            <AnimatePresence mode="wait">
+              {viewMode === 'cards' && (
                 <motion.div
-                  key={zone.id}
-                  layout
-                  initial={{ opacity: 0, y: shouldReduceMotion ? 0 : 12 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -8 }}
-                  transition={{ layout: { duration: shouldReduceMotion ? 0 : 0.4, type: 'spring', stiffness: 320, damping: 30 } }}
-                  whileHover={shouldReduceMotion ? undefined : { y: -2 }}
+                  key="cards"
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  className="space-y-2"
                 >
-                  <Card className="relative overflow-hidden !rounded-[20px] !border-[#F5EFE7] !p-4 shadow-sm transition-shadow hover:!shadow-lg hover:!shadow-[#3E2A20]/[0.07] sm:!p-5">
-                    {index === 0 && <span className="absolute inset-y-0 right-0 w-1 bg-gradient-to-b from-amber-300 to-amber-600" />}
-                    <div className="flex items-start gap-3 sm:gap-4">
-                      <motion.div
-                        layout
-                        className={`grid h-11 w-11 shrink-0 place-items-center rounded-2xl text-sm font-black text-white shadow-sm sm:h-12 sm:w-12 sm:text-base ${
-                          index === 0 ? 'bg-gradient-to-br from-amber-400 to-amber-600' : index === 1 ? 'bg-[#7B5B4A]' : 'bg-[#EDE3D7] text-[#4D5938]'
-                        }`}
-                      >
-                        {String(index + 1).padStart(2, '0')}
-                      </motion.div>
-
-                      <div className="min-w-0 flex-1">
-                        <div className="mb-3 flex flex-wrap items-start justify-between gap-2">
-                          <div>
-                            <h3 className="font-extrabold text-[#4D5938]">{zone.name}</h3>
-                            <p className="mt-1 text-[10px] text-[#7B5B4A]">درجة الأولوية الموزونة</p>
-                          </div>
-                          <div className="flex items-center gap-1.5 rounded-xl bg-amber-50 px-2.5 py-1.5 text-amber-800">
-                            <Award className="h-4 w-4" />
-                            <span className="text-sm font-extrabold tabular-nums">{(zone.score * 100).toFixed(1)}%</span>
-                          </div>
-                        </div>
-
-                        <div className="space-y-2">
-                          {criteria.map((key) => (
-                            <div key={key} className="flex items-center gap-2.5">
-                              <span className="w-24 shrink-0 text-[9px] font-semibold text-[#7B5B4A]">{criteriaLabels[key]}</span>
-                              <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-[#F5EFE7]">
-                                <motion.div
-                                  className="h-full rounded-full"
-                                  style={{ backgroundColor: criteriaColors[key] }}
-                                  initial={{ width: 0 }}
-                                  animate={{ width: `${zone.contributions[key] * 100}%` }}
-                                  transition={{ duration: shouldReduceMotion ? 0 : 0.45, ease: 'easeOut' }}
-                                />
-                              </div>
-                              <span className="w-9 text-left text-[9px] font-bold tabular-nums text-[#7B5B4A]">
-                                {(zone.contributions[key] * 100).toFixed(0)}%
-                              </span>
-                            </div>
-                          ))}
-                        </div>
-                      </div>
-                    </div>
-                  </Card>
+                  {rankedZones.map((zone, idx) => (
+                    <ZoneCard
+                      key={zone.id}
+                      zone={zone}
+                      index={idx}
+                      reducedMotion={shouldReduceMotion}
+                    />
+                  ))}
                 </motion.div>
-              ))}
+              )}
+              {viewMode === 'chart' && (
+                <motion.div
+                  key="chart"
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  className="rounded-2xl border border-[#E5D5BF] bg-white p-4 shadow-sm"
+                >
+                  <ZoneChart zones={rankedZones} />
+                </motion.div>
+              )}
+              {viewMode === 'table' && (
+                <motion.div
+                  key="table"
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                >
+                  <ZoneTable zones={rankedZones} />
+                </motion.div>
+              )}
             </AnimatePresence>
           </motion.div>
         </div>
 
+        {/* ============ SENSITIVITY MODAL ============ */}
         <AnimatePresence>
           {showSensitivity && (
             <SensitivityModal
               items={sensitivityItems}
               zoneName={rankedZones[0]?.name ?? 'المنطقة الأولى'}
-              reducedMotion={Boolean(shouldReduceMotion)}
+              reducedMotion={shouldReduceMotion}
               onClose={() => setShowSensitivity(false)}
             />
           )}
         </AnimatePresence>
       </motion.div>
+
+      <style>{`
+        .priorities-range {
+          appearance: none;
+          -webkit-appearance: none;
+          height: 6px;
+          border-radius: 9999px;
+          outline: none;
+        }
+        .priorities-range::-webkit-slider-thumb {
+          appearance: none;
+          width: 16px;
+          height: 16px;
+          border: 2px solid white;
+          border-radius: 50%;
+          background: #6B3A1F;
+          box-shadow: 0 0 0 2px #6B3A1F, 0 2px 8px rgb(107 58 31 / 40%);
+          cursor: grab;
+          transition: transform 150ms ease;
+        }
+        .priorities-range::-webkit-slider-thumb:active {
+          cursor: grabbing;
+          transform: scale(1.15);
+        }
+        .priorities-range::-moz-range-thumb {
+          width: 14px;
+          height: 14px;
+          border: 2px solid white;
+          border-radius: 50%;
+          background: #6B3A1F;
+          box-shadow: 0 0 0 2px #6B3A1F;
+          cursor: grab;
+        }
+      `}</style>
     </MainLayout>
+  );
+}
+
+/* ============================================================
+   ZoneCard
+   ============================================================ */
+function ZoneCard({
+  zone,
+  index,
+  reducedMotion,
+}: {
+  zone: RankedZone;
+  index: number;
+  reducedMotion: boolean;
+}) {
+  return (
+    <motion.div
+      layout
+      initial={{ opacity: 0, y: reducedMotion ? 0 : 10 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ layout: { type: 'spring', stiffness: 320, damping: 30 } }}
+      whileHover={reducedMotion ? undefined : { y: -2 }}
+      className="relative overflow-hidden rounded-2xl border border-[#E5D5BF] bg-white p-3.5 shadow-sm transition hover:border-[#B87333] hover:shadow-md"
+    >
+      {index === 0 && (
+        <span className="absolute inset-y-0 right-0 w-1 bg-gradient-to-b from-[#E8B67A] to-[#B87333]" />
+      )}
+
+      <div className="flex items-start gap-3">
+        <div
+          className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl text-xs font-extrabold text-white shadow-sm ${
+            index === 0
+              ? 'bg-gradient-to-br from-[#E8B67A] to-[#B87333]'
+              : index === 1
+              ? 'bg-[#6B3A1F]'
+              : 'bg-[#E5D5BF] text-[#6B4A2E]'
+          }`}
+        >
+          {String(index + 1).padStart(2, '0')}
+        </div>
+
+        <div className="min-w-0 flex-1">
+          <div className="mb-2 flex flex-wrap items-start justify-between gap-2">
+            <div>
+              <div className="flex items-center gap-1.5">
+                <h3 className="font-extrabold text-[#2D1B0E]">{zone.name}</h3>
+                {zone.rankChange !== undefined && zone.rankChange !== 0 && (
+                  <span
+                    className={`flex items-center gap-0.5 rounded-full px-1.5 py-0.5 text-[9px] font-bold ${
+                      zone.rankChange > 0
+                        ? 'bg-[#6B7A4A]/15 text-[#6B7A4A]'
+                        : 'bg-red-100 text-red-700'
+                    }`}
+                  >
+                    {zone.rankChange > 0 ? (
+                      <ArrowUp className="h-2 w-2" />
+                    ) : (
+                      <ArrowDown className="h-2 w-2" />
+                    )}
+                    {Math.abs(zone.rankChange)}
+                  </span>
+                )}
+              </div>
+              <p className="mt-0.5 text-[10px] text-[#96754F]">درجة الأولوية الموزونة</p>
+            </div>
+            <span className="flex items-center gap-1 rounded-lg bg-[#E8B67A]/20 px-2 py-1 text-[#6B3A1F]">
+              <Award className="h-3 w-3" />
+              <span className="text-xs font-extrabold tabular-nums">
+                {(zone.score * 100).toFixed(1)}%
+              </span>
+            </span>
+          </div>
+
+          <div className="space-y-1.5">
+            {CRITERIA.map((key) => (
+              <div key={key} className="flex items-center gap-2">
+                <span className="w-20 shrink-0 truncate text-[9px] font-semibold text-[#96754F]">
+                  {CRITERIA_LABELS[key]}
+                </span>
+                <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-[#FAF3E8]">
+                  <motion.div
+                    className="h-full rounded-full"
+                    style={{ backgroundColor: CRITERIA_COLORS[key] }}
+                    initial={{ width: 0 }}
+                    animate={{ width: `${zone.contributions[key] * 100}%` }}
+                    transition={{ duration: reducedMotion ? 0 : 0.5, ease: 'easeOut' }}
+                  />
+                </div>
+                <span className="w-8 text-left text-[9px] font-bold tabular-nums text-[#96754F]">
+                  {(zone.contributions[key] * 100).toFixed(0)}%
+                </span>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    </motion.div>
+  );
+}
+
+/* ============================================================
+   ZoneChart
+   ============================================================ */
+function ZoneChart({ zones }: { zones: RankedZone[] }) {
+  const maxScore = Math.max(...zones.map((z) => z.score), 0.01);
+  return (
+    <div>
+      <h3 className="mb-3 text-sm font-extrabold text-[#2D1B0E]">مقارنة الدرجات</h3>
+      <div className="space-y-2">
+        {zones.map((zone, idx) => (
+          <div key={zone.id}>
+            <div className="mb-1 flex items-center justify-between text-[10px]">
+              <span className="font-bold text-[#2D1B0E]">{zone.name}</span>
+              <span className="tabular-nums text-[#6B3A1F]">
+                {(zone.score * 100).toFixed(1)}%
+              </span>
+            </div>
+            <div className="h-2 overflow-hidden rounded-full bg-[#FAF3E8]">
+              <motion.div
+                className="h-full rounded-full"
+                style={{
+                  background:
+                    idx === 0
+                      ? 'linear-gradient(to left, #B87333, #E8B67A)'
+                      : idx === 1
+                      ? 'linear-gradient(to left, #6B3A1F, #8B4513)'
+                      : '#96754F',
+                }}
+                initial={{ width: 0 }}
+                animate={{ width: `${(zone.score / maxScore) * 100}%` }}
+                transition={{ duration: 0.7, ease: 'easeOut', delay: idx * 0.05 }}
+              />
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/* ============================================================
+   ZoneTable
+   ============================================================ */
+function ZoneTable({ zones }: { zones: RankedZone[] }) {
+  return (
+    <div className="overflow-hidden rounded-2xl border border-[#E5D5BF] bg-white shadow-sm">
+      <div className="overflow-x-auto">
+        <table className="w-full text-right">
+          <thead className="bg-[#FAF3E8]">
+            <tr>
+              <th className="px-3 py-2.5 text-[10px] font-bold text-[#96754F]">#</th>
+              <th className="px-3 py-2.5 text-[10px] font-bold text-[#96754F]">المنطقة</th>
+              <th className="px-3 py-2.5 text-[10px] font-bold text-[#96754F]">الدرجة</th>
+              {CRITERIA.map((c) => (
+                <th key={c} className="px-3 py-2.5 text-[10px] font-bold text-[#96754F]">
+                  {CRITERIA_LABELS[c]}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {zones.map((z, idx) => (
+              <tr key={z.id} className="border-t border-[#E5D5BF]/60 hover:bg-[#FAF3E8]/60">
+                <td className="px-3 py-2 text-[10px] font-bold text-[#96754F] tabular-nums">
+                  {idx + 1}
+                </td>
+                <td className="px-3 py-2 text-xs font-bold text-[#2D1B0E]">{z.name}</td>
+                <td className="px-3 py-2 text-xs font-extrabold text-[#6B3A1F] tabular-nums">
+                  {(z.score * 100).toFixed(1)}%
+                </td>
+                {CRITERIA.map((c) => (
+                  <td
+                    key={c}
+                    className="px-3 py-2 text-[10px] text-[#6B4A2E] tabular-nums"
+                  >
+                    {(z.contributions[c] * 100).toFixed(1)}%
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
   );
 }

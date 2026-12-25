@@ -1,38 +1,130 @@
 @import "tailwindcss";
 @config "../tailwind.config.js";
 
+/* ============================================================
+   1. DESIGN TOKENS — نظام "إعمار الخيالي"
+   تدرجات بني غنية + ذهبي نحاسي ساحر
+   ============================================================ */
 :root {
   font-family: 'Tajawal', sans-serif;
-  color: #3E2A20;
-  background: #FAF6F0;
+  color: #2D1B0E;
+  background: #FAF3E8;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   font-optical-sizing: auto;
-  --emaar-primary: #D97706;
-  --emaar-primary-light: #FDE68A;
-  --emaar-primary-dark: #B45309;
-  --emaar-accent: #D97706;
-  --emaar-accent-hover: #B45309;
-  --emaar-accent-light: #FDE68A;
-  --emaar-secondary: #7A8B5A;
-  --emaar-secondary-light: #91A66E;
-  --emaar-background: #FAF6F0;
-  --emaar-sidebar: #3E2A20;
+
+  /* ---- لوحة البني الخيالية (6 طبقات) ---- */
+  --espresso: #1A0F0A;
+  /* أغمق بني — للنصوص القوية */
+  --dark-cocoa: #2D1B0E;
+  /* كاكاو داكن */
+  --cocoa: #3D2317;
+  /* كاكاو */
+  --chestnut: #6B3A1F;
+  /* كستنائي — Primary */
+  --cinnamon: #8B4513;
+  /* قرفة */
+  --caramel: #B87333;
+  /* كراميل — Accent */
+  --copper: #D2691E;
+  /* نحاسي */
+  --honey: #E8B67A;
+  /* عسلي — Highlight */
+  --sand: #F0DCC0;
+  /* رملي */
+  --cream: #FAF3E8;
+  /* كريمي — الخلفية */
+
+  /* ---- Brand Tokens ---- */
+  --emaar-primary: #6B3A1F;
+  --emaar-primary-light: #8B4513;
+  --emaar-primary-dark: #3D2317;
+  --emaar-accent: #B87333;
+  --emaar-accent-hover: #D2691E;
+  --emaar-accent-light: #E8B67A;
+  --emaar-secondary: #8B6F47;
+  /* بني زيتوني دافئ */
+  --emaar-secondary-light: #C4A77D;
+
+  /* ---- Surfaces ---- */
+  --emaar-background: #FAF3E8;
+  --emaar-background-warm: #F5E6D3;
+  /* خلفية دافئة للبطاقات */
+  --emaar-sidebar: #2D1B0E;
+  --emaar-sidebar-gradient-end: #1A0F0A;
   --emaar-card: #FFFFFF;
-  --emaar-border: #E5D9CC;
-  --emaar-text-primary: #3E2A20;
-  --emaar-text-secondary: #6B5B4A;
-  --emaar-text-muted: #A89080;
-  --emaar-danger: #DC2626;
-  --emaar-warning: #EA580C;
+  --emaar-card-warm: #FDF8F0;
+  --emaar-border: #E5D5BF;
+  --emaar-border-strong: #C9B08A;
+
+  /* ---- Text ---- */
+  --emaar-text-primary: #2D1B0E;
+  --emaar-text-secondary: #6B4A2E;
+  --emaar-text-muted: #96754F;
+  --emaar-text-inverse: #FAF3E8;
+
+  /* ---- Status (بنية دافئة متناسقة) ---- */
+  --emaar-danger: #B91C1C;
+  --emaar-warning: #D97706;
   --emaar-success: #65A30D;
-  --emaar-info: #0EA5E9;
+  --emaar-info: #B87333;
+
+  /* ---- Spacing Scale ---- */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+
+  /* ---- Radius ---- */
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 22px;
+  --radius-full: 999px;
+
+  /* ---- Shadows (بنية دافئة — سحرية) ---- */
+  --shadow-xs: 0 1px 2px rgb(45 27 14 / 8%);
+  --shadow-sm: 0 2px 8px rgb(45 27 14 / 8%);
+  --shadow-md: 0 4px 16px rgb(107 58 31 / 10%);
+  --shadow-lg: 0 8px 28px rgb(107 58 31 / 14%);
+  --shadow-xl: 0 16px 40px rgb(107 58 31 / 18%);
+  --shadow-glow: 0 0 0 3px rgb(184 115 51 / 25%);
+  --shadow-glow-strong: 0 0 24px rgb(184 115 51 / 35%);
+
+  /* ---- Gradients (السرّ الخيالي) ---- */
+  --gradient-primary: linear-gradient(135deg, #6B3A1F 0%, #B87333 100%);
+  --gradient-accent: linear-gradient(135deg, #B87333 0%, #E8B67A 100%);
+  --gradient-hero: linear-gradient(135deg, #FAF3E8 0%, #F0DCC0 50%, #E8B67A 100%);
+  --gradient-sidebar: linear-gradient(180deg, #3D2317 0%, #2D1B0E 60%, #1A0F0A 100%);
+  --gradient-card: linear-gradient(145deg, #FFFFFF 0%, #FDF8F0 100%);
+  --gradient-shimmer: linear-gradient(90deg, transparent, rgb(232 182 122 / 30%), transparent);
+
+  /* ---- Motion ---- */
+  --ease-out: cubic-bezier(0.4, 0, 0.2, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --duration-fast: 150ms;
+  --duration-base: 250ms;
+  --duration-slow: 400ms;
 }
 
-* {
+/* ============================================================
+   2. BASE RESET
+   ============================================================ */
+*,
+*::before,
+*::after {
   box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
 }
 
 body {
@@ -42,6 +134,7 @@ body {
   background: var(--emaar-background);
   color: var(--emaar-text-primary);
   font-family: 'Tajawal', sans-serif;
+  line-height: 1.6;
 }
 
 button,
@@ -63,85 +156,274 @@ a:focus-visible,
 input:focus-visible,
 select:focus-visible,
 textarea:focus-visible {
-  outline: 3px solid rgb(217 119 6 / 62%);
+  outline: 3px solid rgb(184 115 51 / 45%);
   outline-offset: 2px;
 }
 
 ::selection {
-  color: var(--emaar-text-primary);
-  background: var(--emaar-primary-light);
+  color: var(--espresso);
+  background: var(--honey);
 }
 
+/* ---- Scrollbar (بني ساحر) ---- */
 ::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--emaar-background-warm);
 }
 
 ::-webkit-scrollbar-thumb {
-  border: 2px solid transparent;
-  border-radius: 999px;
-  background: #D8C8B8;
+  border: 2px solid var(--emaar-background-warm);
+  border-radius: var(--radius-full);
+  background: linear-gradient(180deg, var(--caramel), var(--chestnut));
+  background-clip: padding-box;
+  transition: all var(--duration-fast);
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: linear-gradient(180deg, var(--copper), var(--caramel));
   background-clip: padding-box;
 }
 
-.emaar-shell {
-  background: var(--emaar-background);
+/* ============================================================
+   3. KEYFRAMES
+   ============================================================ */
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes slideInRight {
+  from {
+    opacity: 0;
+    transform: translateX(30px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes slideInLeft {
+  from {
+    opacity: 0;
+    transform: translateX(-30px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes pulse {
+
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgb(184 115 51 / 45%);
+  }
+
+  50% {
+    box-shadow: 0 0 0 10px rgb(184 115 51 / 0%);
+  }
+}
+
+@keyframes float {
+
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
+@keyframes shimmer {
+  0% {
+    background-position: -1000px 0;
+  }
+
+  100% {
+    background-position: 1000px 0;
+  }
+}
+
+@keyframes scaleIn {
+  from {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes glow {
+
+  0%,
+  100% {
+    box-shadow: 0 0 12px rgb(184 115 51 / 30%);
+  }
+
+  50% {
+    box-shadow: 0 0 28px rgb(232 182 122 / 50%);
+  }
+}
+
+/* ---- Utility Animations ---- */
+.animate-fade-in-up {
+  animation: fadeInUp var(--duration-slow) var(--ease-out) both;
+}
+
+.animate-fade-in {
+  animation: fadeIn var(--duration-slow) var(--ease-out) both;
+}
+
+.animate-slide-in {
+  animation: slideInRight var(--duration-slow) var(--ease-out) both;
+}
+
+.animate-slide-in-left {
+  animation: slideInLeft var(--duration-slow) var(--ease-out) both;
+}
+
+.animate-scale-in {
+  animation: scaleIn var(--duration-base) var(--ease-spring) both;
+}
+
+.animate-pulse-glow {
+  animation: pulse 2s infinite;
+}
+
+.animate-float {
+  animation: float 3s ease-in-out infinite;
+}
+
+.animate-glow {
+  animation: glow 3s ease-in-out infinite;
+}
+
+/* ============================================================
+   4. SHELL & LAYOUT
+   ============================================================ */
+.emaar-shell {
+  background:
+    radial-gradient(circle at 15% 5%, rgb(232 182 122 / 12%), transparent 45%),
+    radial-gradient(circle at 85% 95%, rgb(139 69 19 / 8%), transparent 45%),
+    var(--emaar-background);
+  position: relative;
+  isolation: isolate;
+  min-height: 100vh;
+}
+
+.emaar-shell::before {
+  position: fixed;
+  inset: 0;
+  background:
+    radial-gradient(circle at 20% 10%, rgb(184 115 51 / 6%), transparent 40%),
+    radial-gradient(circle at 80% 90%, rgb(139 111 71 / 6%), transparent 40%);
+  content: '';
+  pointer-events: none;
+  z-index: -1;
+}
+
+/* ============================================================
+   5. SIDEBAR — تدرج بني ساحر
+   ============================================================ */
 .emaar-sidebar {
   width: 272px;
   flex: 0 0 272px;
-  background: var(--emaar-sidebar);
+  background: var(--gradient-sidebar);
+  box-shadow: 4px 0 32px rgb(26 15 10 / 30%);
+  position: fixed;
+  z-index: 10;
+  border-inline-end: 1px solid rgb(232 182 122 / 12%);
+}
+
+.emaar-sidebar::after {
+  content: '';
+  position: absolute;
+  inset-inline-end: 0;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: linear-gradient(180deg, transparent, rgb(232 182 122 / 30%), transparent);
+  pointer-events: none;
 }
 
 .sidebar-brand {
   min-height: 90px;
   justify-content: flex-start;
-  gap: 12px;
-  padding: 18px 24px;
-  border-bottom-color: var(--emaar-border);
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-6);
+  border-bottom: 1px solid rgb(232 182 122 / 10%);
 }
 
 .sidebar-brand-mark {
   display: grid;
-  width: 42px;
-  height: 42px;
+  width: 44px;
+  height: 44px;
   place-items: center;
-  border: 1px solid rgb(217 119 6 / 42%);
-  border-radius: 10px;
-  background: rgb(255 255 255 / 8%);
-  color: #D97706;
-}
-
-.sidebar-brand-copy {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 1px;
+  border: 1px solid rgb(232 182 122 / 35%);
+  border-radius: var(--radius-md);
+  background: linear-gradient(135deg, rgb(232 182 122 / 12%), rgb(184 115 51 / 8%));
+  color: var(--honey);
+  box-shadow: 0 0 20px rgb(232 182 122 / 15%);
+  animation: float 3s ease-in-out infinite;
 }
 
 .sidebar-brand-copy strong {
-  color: #FFFFFF;
+  color: #FAF3E8;
   font-size: 23px;
   line-height: 1.15;
+  background: linear-gradient(135deg, #FAF3E8, #E8B67A);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
 }
 
 .sidebar-brand-copy span {
-  color: #E5D9CC;
+  color: #B8A899;
   font-size: 11px;
   letter-spacing: 0.02em;
 }
 
 .sidebar-section-label {
-  padding: 10px 24px 8px;
-  color: #A89080;
+  padding: 10px var(--space-6) var(--space-2);
+  color: #8A7A6A;
   font-size: 10px;
   font-weight: 700;
   letter-spacing: 0.13em;
+  text-transform: uppercase;
 }
 
 .sidebar-nav {
-  padding: 10px 12px 20px;
+  padding: 10px var(--space-3) var(--space-5);
 }
 
 .sidebar-link {
@@ -149,34 +431,72 @@ textarea:focus-visible {
   margin: 3px 0;
   padding: 0 14px;
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--radius-sm);
   font-size: 14px;
+  transition: all var(--duration-base) var(--ease-out);
+  position: relative;
 }
 
 .sidebar-link-active {
-  border-right: 4px solid #D97706;
-  background: rgb(255 255 255 / 10%);
-  color: #D97706;
+  border-right: 3px solid var(--honey);
+  background: linear-gradient(90deg, rgb(232 182 122 / 18%), rgb(184 115 51 / 8%));
+  color: var(--honey);
+  box-shadow:
+    0 2px 12px rgb(232 182 122 / 15%),
+    inset 0 1px 0 rgb(232 182 122 / 10%);
+}
+
+.sidebar-link-active::before {
+  content: '';
+  position: absolute;
+  inset-inline-start: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 3px;
+  height: 60%;
+  background: var(--honey);
+  border-radius: var(--radius-full);
+  box-shadow: 0 0 8px var(--honey);
 }
 
 .sidebar-link-idle {
-  color: #E5D9CC;
+  color: #C8B8A8;
 }
 
 .sidebar-link-idle:hover {
-  background: rgb(255 255 255 / 5%);
+  background: rgb(232 182 122 / 8%);
+  color: #FAF3E8;
+  transform: translateX(-3px);
 }
 
 .sidebar-footer {
-  border-top-color: var(--emaar-border);
-  padding: 18px 18px 22px;
+  border-top: 1px solid rgb(232 182 122 / 10%);
+  padding: var(--space-4) var(--space-4) var(--space-5);
 }
 
+/* ============================================================
+   6. TOPBAR — كريمي دافئ مع لمسة ذهبية
+   ============================================================ */
 .topbar {
   min-height: 78px;
   padding-inline: clamp(18px, 3vw, 42px);
-  border-bottom-color: var(--emaar-border);
-  background: #FFFFFF;
+  border-bottom: 1px solid var(--emaar-border);
+  background: linear-gradient(180deg, #FFFFFF 0%, #FDF8F0 100%);
+  box-shadow: 0 1px 3px rgb(45 27 14 / 6%), 0 4px 16px rgb(107 58 31 / 4%);
+  position: sticky;
+  top: 0;
+  z-index: 30;
+}
+
+.topbar::after {
+  content: '';
+  position: absolute;
+  bottom: -1px;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--honey), transparent);
+  opacity: 0.5;
 }
 
 .topbar-search {
@@ -184,127 +504,186 @@ textarea:focus-visible {
 }
 
 .topbar-search input {
-  border: 1px solid transparent;
-  background: var(--emaar-background);
+  border: 1px solid var(--emaar-border);
+  background: var(--emaar-background-warm);
   color: var(--emaar-text-primary);
-  transition: background 160ms ease, border-color 160ms ease;
+  border-radius: var(--radius-sm);
+  transition: all var(--duration-base) var(--ease-out);
 }
 
 .topbar-search input:focus {
-  border-color: var(--emaar-primary);
-  background: var(--emaar-background);
-  box-shadow: 0 0 0 2px rgb(217 119 6 / 20%);
+  border-color: var(--caramel);
+  background: #FFFFFF;
+  box-shadow: var(--shadow-glow);
+  transform: translateY(-1px);
+  outline: none;
 }
 
+/* ============================================================
+   7. CONTENT AREA
+   ============================================================ */
 .emaar-content {
   width: 100%;
   max-width: 1680px;
   margin-inline: auto;
-  padding: 24px;
-}
-
-.emaar-card {
-  border: 1px solid var(--emaar-border) !important;
-  border-radius: 12px !important;
-  background: var(--emaar-card) !important;
-  box-shadow: 0 1px 2px rgb(62 42 32 / 5%) !important;
+  padding: var(--space-6);
+  position: relative;
+  box-sizing: border-box;
+  z-index: 1;
+  animation: fadeIn var(--duration-slow) var(--ease-out);
 }
 
 .emaar-content h1 {
-  color: #3E2A20;
+  background: linear-gradient(135deg, var(--espresso) 0%, var(--chestnut) 60%, var(--caramel) 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
   font-size: 1.875rem;
   font-weight: 700;
   line-height: 2.25rem;
+  letter-spacing: -0.025em;
+  animation: fadeInUp var(--duration-slow) var(--ease-out);
 }
 
 .emaar-content h2 {
-  color: #3E2A20;
+  color: var(--emaar-text-primary);
+  letter-spacing: -0.02em;
 }
 
+/* ---- Card — أبيض دافئ مع حدود ذهبية ---- */
+.emaar-card {
+  border: 1px solid var(--emaar-border);
+  border-radius: var(--radius-lg);
+  background: var(--gradient-card);
+  box-shadow: var(--shadow-sm);
+  transition: all var(--duration-base) var(--ease-out);
+  position: relative;
+  overflow: hidden;
+}
+
+.emaar-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgb(232 182 122 / 60%), transparent);
+  opacity: 0;
+  transition: opacity var(--duration-base);
+}
+
+.emaar-card:hover {
+  box-shadow: var(--shadow-lg), 0 0 0 1px rgb(232 182 122 / 30%);
+  transform: translateY(-3px);
+  border-color: var(--honey);
+}
+
+.emaar-card:hover::before {
+  opacity: 1;
+}
+
+/* ---- Hero Cards — تدرج خيالي ---- */
 .emaar-content header[class*="bg-gradient"],
 .emaar-content [class*="rounded-3xl"][class*="bg-gradient-to-l"] {
-  border: 1px solid #E5D9CC;
-  border-right: 4px solid #D97706;
-  border-radius: 12px;
-  background: #FDE68A;
-  box-shadow: 0 1px 2px rgb(62 42 32 / 5%);
-  color: #3E2A20;
+  border: 1px solid var(--honey);
+  border-right: 4px solid var(--caramel);
+  border-radius: var(--radius-lg);
+  background: var(--gradient-hero);
+  box-shadow:
+    0 8px 32px rgb(184 115 51 / 15%),
+    inset 0 1px 0 rgb(255 255 255 / 60%);
+  color: var(--emaar-text-primary);
+  position: relative;
+  overflow: hidden;
+  animation: fadeInUp 0.6s var(--ease-out);
+}
+
+.emaar-content header[class*="bg-gradient"]::after,
+.emaar-content [class*="rounded-3xl"][class*="bg-gradient-to-l"]::after {
+  position: absolute;
+  top: -50%;
+  right: -50%;
+  width: 200%;
+  height: 200%;
+  background: radial-gradient(circle, rgb(232 182 122 / 20%), transparent 60%);
+  content: '';
+  pointer-events: none;
+  animation: float 6s ease-in-out infinite;
 }
 
 .emaar-content header[class*="bg-gradient"] .text-white,
 .emaar-content [class*="rounded-3xl"][class*="bg-gradient-to-l"] .text-white {
-  color: #3E2A20;
+  color: var(--emaar-text-primary);
 }
 
-.emaar-content [class*="bg-gradient-to-br"][class*="from-[#5C4033]"] {
-  border-color: #E5D9CC;
-  background: #FDE68A;
-  color: #3E2A20;
+/* ============================================================
+   8. COMPATIBILITY LAYER (Tailwind arbitrary classes)
+   ⚠️ مؤقت — يُفضّل استبدالها بـ classes مخصصة لاحقاً
+   ============================================================ */
+.emaar-content [class ~ ="bg-[#5C4033]"],
+.emaar-content [class ~ ="bg-[#3E2A20]"],
+.emaar-content [class ~ ="!bg-[#5C4033]"],
+.emaar-content [class ~ ="!bg-[#3E2A20]"],
+.emaar-content [class ~ ="bg-[#9D533E]"],
+.emaar-content [class ~ ="bg-[#B5654A]"] {
+  background: var(--gradient-primary) !important;
+  transition: all var(--duration-base) var(--ease-out) !important;
 }
 
-.emaar-content [class*="bg-gradient-to-br"][class*="from-[#5C4033]"] .text-white {
-  color: #3E2A20;
+.emaar-content [class ~ ="hover:!bg-[#3E2A20]"]:hover,
+.emaar-content [class ~ ="hover:bg-[#3E2A20]"]:hover,
+.emaar-content [class ~ ="hover:bg-[#7D4032]"]:hover,
+.emaar-content [class ~ ="hover:bg-[#9D533E]"]:hover {
+  background: var(--gradient-accent) !important;
+  transform: translateY(-1px);
+  box-shadow: 0 6px 20px rgb(184 115 51 / 35%);
 }
 
-.emaar-content [class~="bg-[#5C4033]"],
-.emaar-content [class~="bg-[#3E2A20]"],
-.emaar-content [class~="!bg-[#5C4033]"],
-.emaar-content [class~="!bg-[#3E2A20]"],
-.emaar-content [class~="bg-[#9D533E]"],
-.emaar-content [class~="bg-[#B5654A]"] {
-  background-color: #D97706 !important;
+.emaar-content [class ~ ="border-[#F5EFE7]"] {
+  border-color: var(--emaar-border) !important;
 }
 
-.emaar-content [class*="from-[#9D533E]"],
-.emaar-content [class*="from-amber-400"][class*="to-orange-500"] {
-  background: #D97706 !important;
+.emaar-content [class ~ ="bg-[#F5EFE7]"] {
+  background-color: var(--emaar-background-warm) !important;
 }
 
-.emaar-content [class~="hover:!bg-[#3E2A20]"]:hover,
-.emaar-content [class~="hover:bg-[#3E2A20]"]:hover,
-.emaar-content [class~="hover:bg-[#7D4032]"]:hover,
-.emaar-content [class~="hover:bg-[#9D533E]"]:hover {
-  background-color: #B45309 !important;
+.emaar-content [class ~ ="text-[#4D5938]"],
+.emaar-content [class ~ ="text-[#4F341F]"],
+.emaar-content [class ~ ="text-[#874035]"] {
+  color: var(--emaar-text-primary) !important;
 }
 
-.emaar-content [class~="border-[#F5EFE7]"] {
-  border-color: #E5D9CC !important;
+.emaar-content [class ~ ="text-[#7B5B4A]"] {
+  color: var(--emaar-text-secondary) !important;
 }
 
-.emaar-content [class~="bg-[#F5EFE7]"] {
-  background-color: #FAF6F0 !important;
+.emaar-content [class ~ ="text-[#9D533E]"],
+.emaar-content [class ~ ="text-[#B5654A]"] {
+  color: var(--caramel) !important;
 }
 
-.emaar-content [class~="text-[#4D5938]"],
-.emaar-content [class~="text-[#4F341F]"],
-.emaar-content [class~="text-[#874035]"] {
-  color: #3E2A20 !important;
-}
-
-.emaar-content [class~="text-[#7B5B4A]"] {
-  color: #6B5B4A !important;
-}
-
-.emaar-content [class~="text-[#9D533E]"],
-.emaar-content [class~="text-[#B5654A]"] {
-  color: #D97706 !important;
-}
-
-.emaar-content > .space-y-6 > .grid,
-.emaar-content > .space-y-6 > section.grid,
-.emaar-content > .dashboard-premium > .grid {
-  gap: 24px;
-}
-
+/* ============================================================
+   9. AUTH PAGES — غلاف بني ساحر
+   ============================================================ */
 .auth-visual {
   background:
-    linear-gradient(145deg, rgb(250 246 240 / 92%), rgb(250 246 240 / 80%)),
+    linear-gradient(145deg, rgba(61, 35, 23, 0.92), rgba(184, 115, 51, 0.75)),
     url('./assets/syria-map.jpg') center / cover;
+  position: relative;
+}
+
+.auth-visual::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 70% 30%, rgb(232 182 122 / 25%), transparent 60%);
+  pointer-events: none;
 }
 
 .auth-form-panel {
   position: relative;
-  background: #FAF6F0;
+  background: #FFFFFF;
 }
 
 .auth-form-panel::before {
@@ -313,96 +692,149 @@ textarea:focus-visible {
   right: 0;
   left: 0;
   height: 3px;
-  background: #D97706;
+  background: linear-gradient(90deg, var(--chestnut), var(--caramel), var(--honey), var(--caramel), var(--chestnut));
+  background-size: 200% 100%;
   content: '';
+  animation: shimmer 3s linear infinite;
 }
 
 .auth-form-card {
   border: 1px solid var(--emaar-border);
-  background: var(--emaar-card);
+  background: var(--gradient-card);
+  box-shadow: var(--shadow-md);
+  animation: scaleIn var(--duration-slow) var(--ease-spring);
 }
 
 .auth-form-panel input:focus,
 .auth-form-panel select:focus {
-  border-color: #D97706;
-  box-shadow: 0 0 0 2px rgb(217 119 6 / 20%);
+  border-color: var(--caramel);
+  box-shadow: var(--shadow-glow);
   outline: 0;
+  transition: all var(--duration-base) var(--ease-out);
 }
 
 .auth-form-panel button[type='submit'] {
-  background: #D97706;
+  background: var(--gradient-primary);
+  transition: all var(--duration-base) var(--ease-out);
+  box-shadow: 0 4px 16px rgb(107 58 31 / 25%);
 }
 
 .auth-form-panel button[type='submit']:hover {
-  background: #B45309;
+  background: var(--gradient-accent);
+  transform: translateY(-2px);
+  box-shadow: 0 8px 24px rgb(184 115 51 / 40%);
 }
 
 .auth-form-panel a {
-  color: #D97706;
+  color: var(--caramel);
+  transition: color var(--duration-fast) var(--ease-out);
 }
 
 .auth-form-panel a:hover {
-  color: #B45309;
+  color: var(--copper);
 }
 
+/* ============================================================
+   10. DASHBOARD
+   ============================================================ */
 .dashboard-heading {
-  color: #3E2A20;
+  background: linear-gradient(135deg, var(--espresso), var(--chestnut), var(--caramel));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
   letter-spacing: -0.035em;
+  animation: fadeInUp var(--duration-slow) var(--ease-out);
 }
 
 .dashboard-hero {
   overflow: hidden;
-  border-radius: 12px;
-  border-right: 4px solid #D97706;
-  background: #FDE68A;
-  color: #3E2A20;
+  border-radius: var(--radius-lg);
+  border-right: 4px solid var(--caramel);
+  background: var(--gradient-hero);
+  color: var(--emaar-text-primary);
+  box-shadow:
+    0 8px 32px rgb(184 115 51 / 12%),
+    inset 0 1px 0 rgb(255 255 255 / 60%);
+  animation: fadeInUp 0.6s var(--ease-out);
+  position: relative;
+}
+
+.dashboard-hero::after {
+  content: '';
+  position: absolute;
+  top: -30%;
+  right: -10%;
+  width: 400px;
+  height: 400px;
+  background: radial-gradient(circle, rgb(232 182 122 / 25%), transparent 70%);
+  pointer-events: none;
+  animation: float 8s ease-in-out infinite;
 }
 
 .dashboard-hero .text-white {
-  color: #3E2A20;
+  color: var(--emaar-text-primary);
 }
 
 .dashboard-kpi {
   position: relative;
   overflow: hidden;
   border: 1px solid var(--emaar-border);
-  border-radius: 12px;
-  background: var(--emaar-card);
-  transition: border-color 180ms ease;
+  border-radius: var(--radius-lg);
+  background: var(--gradient-card);
+  transition: all var(--duration-base) var(--ease-out);
+}
+
+.dashboard-kpi:hover {
+  transform: translateY(-4px);
+  box-shadow: var(--shadow-xl), 0 0 0 1px rgb(232 182 122 / 40%);
+  border-color: var(--honey);
 }
 
 .dashboard-kpi-premium {
-  padding: 24px;
+  padding: var(--space-6);
   border-color: var(--emaar-border);
-  border-radius: 12px;
-  background: #FFFFFF;
+  border-radius: var(--radius-lg);
+  background: linear-gradient(145deg, #FFFFFF, #FDF8F0);
 }
 
 .dashboard-kpi::after {
   position: absolute;
   inset: auto 0 0;
   height: 3px;
-  background: var(--kpi-accent, #D97706);
+  background: var(--gradient-accent);
   content: '';
+  transition: height var(--duration-base) var(--ease-out);
+}
+
+.dashboard-kpi:hover::after {
+  height: 5px;
 }
 
 .dashboard-map-card {
   border: 1px solid var(--emaar-border);
-  border-radius: 12px;
-  background: var(--emaar-card);
+  border-radius: var(--radius-lg);
+  background: var(--gradient-card);
+  transition: all var(--duration-base) var(--ease-out);
+}
+
+.dashboard-map-card:hover {
+  box-shadow: var(--shadow-lg);
 }
 
 .dashboard-map-card .map-legend {
   border: 1px solid var(--emaar-border);
-  background: var(--emaar-card);
+  background: var(--emaar-background-warm);
 }
 
 .dashboard-static-map {
   height: 390px;
   border-color: var(--emaar-border);
-  border-radius: 15px;
+  border-radius: var(--radius-lg);
 }
 
+/* ============================================================
+   11. RESPONSIVE
+   ============================================================ */
 @media (max-width: 900px) {
   .emaar-shell {
     flex-direction: column;
@@ -422,8 +854,10 @@ textarea:focus-visible {
     display: flex;
     gap: 5px;
     overflow-x: auto;
-    padding: 8px 12px 12px;
+    padding: var(--space-2) var(--space-3) var(--space-3);
     scrollbar-width: thin;
+    mask-image: linear-gradient(90deg, transparent 0, #000 16px, #000 calc(100% - 16px), transparent 100%);
+    -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 16px, #000 calc(100% - 16px), transparent 100%);
   }
 
   .sidebar-section-label,
@@ -435,7 +869,7 @@ textarea:focus-visible {
     min-width: max-content;
     margin: 0;
     padding-inline: 14px;
-    border-radius: 10px;
+    border-radius: var(--radius-sm);
   }
 
   .topbar {
@@ -445,11 +879,11 @@ textarea:focus-visible {
 
 @media (max-width: 600px) {
   .emaar-content {
-    padding: 24px;
+    padding: var(--space-4);
   }
 
   .topbar {
-    gap: 12px;
+    gap: var(--space-3);
     padding-inline: 14px;
   }
 
@@ -473,13 +907,135 @@ textarea:focus-visible {
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    scroll-behavior: auto !important;
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-  }
+/* ============================================================
+   12. STAGGERED ENTRANCE
+   ============================================================ */
+.emaar-content .grid > * {
+  animation: fadeInUp 0.5s var(--ease-out) both;
 }
+
+.emaar-content .grid > *:nth-child(1) {
+  animation-delay: 0.05s;
+}
+
+.emaar-content .grid > *:nth-child(2) {
+  animation-delay: 0.10s;
+}
+
+.emaar-content .grid > *:nth-child(3) {
+  animation-delay: 0.15s;
+}
+
+.emaar-content .grid > *:nth-child(4) {
+  animation-delay: 0.20s;
+}
+
+.emaar-content .grid > *:nth-child(5) {
+  animation-delay: 0.25s;
+}
+
+.emaar-content .grid > *:nth-child(6) {
+  animation-delay: 0.30s;
+}
+
+.emaar-content .grid > *:nth-child(7) {
+  animation-delay: 0.35s;
+}
+
+.emaar-content .grid > *:nth-child(8) {
+  animation-delay: 0.40s;
+}
+
+.emaar-content .grid > *:nth-child(9) {
+  animation-delay: 0.45s;
+}
+
+.emaar-content .grid > *:nth-child(10) {
+  animation-delay: 0.50s;
+}
+
+.emaar-content .grid > *:nth-child(11) {
+  animation-delay: 0.55s;
+}
+
+.emaar-content .grid > *:nth-child(12) {
+  animation-delay: 0.60s;
+}
+
+.emaar-content table tbody tr {
+  animation: fadeIn 0.4s var(--ease-out) both;
+}
+
+.emaar-content table tbody tr:nth-child(1) {
+  animation-delay: 0.05s;
+}
+
+.emaar-content table tbody tr:nth-child(2) {
+  animation-delay: 0.10s;
+}
+
+.emaar-content table tbody tr:nth-child(3) {
+  animation-delay: 0.15s;
+}
+
+.emaar-content table tbody tr:nth-child(4) {
+  animation-delay: 0.20s;
+}
+
+.emaar-content table tbody tr:nth-child(5) {
+  animation-delay: 0.25s;
+}
+
+.emaar-content table tbody tr:nth-child(6) {
+  animation-delay: 0.30s;
+}
+
+.sidebar-nav a {
+  animation: slideInRight 0.4s var(--ease-out) both;
+}
+
+.sidebar-nav a:nth-child(1) {
+  animation-delay: 0.05s;
+}
+
+.sidebar-nav a:nth-child(2) {
+  animation-delay: 0.10s;
+}
+
+.sidebar-nav a:nth-child(3) {
+  animation-delay: 0.15s;
+}
+
+.sidebar-nav a:nth-child(4) {
+  animation-delay: 0.20s;
+}
+
+.sidebar-nav a:nth-child(5) {
+  animation-delay: 0.25s;
+}
+
+.sidebar-nav a:nth-child(6) {
+  animation-delay: 0.30s;
+}
+
+.sidebar-nav a:nth-child(7) {
+  animation-delay: 0.35s;
+}
+
+.sidebar-nav a:nth-child(8) {
+  animation-delay: 0.40s;
+}
+
+.sidebar-nav a:nth-child(9) {
+  animation-delay: 0.45s;
+}
+
+.sidebar-nav a:nth-child(10) {
+  animation-delay: 0.50s;
+}
+
+.dashboard-kpi {
+  animation: fadeInUp 0.5s var(--ease-out) both;
+}
+
+.dashboard-kpi:nth

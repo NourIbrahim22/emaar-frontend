@@ -1,3 +1,4 @@
+import { geoSources } from '../../lib/mapData';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Map as MapLibreMap, NavigationControl, setWorkerUrl } from 'maplibre-gl';
 import type { GeoJSONSource } from 'maplibre-gl';
@@ -263,6 +264,28 @@ export default function InteractiveMap({
         });
       }
 
+      const m = map;
+      for (const [id, load] of geoSources) {
+        if (m.getSource(id)) continue;
+        m.addSource(id, { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+        if (id === 'api-assets') {
+          m.addLayer({ id, source: id, type: 'fill', paint: {
+            'fill-color': ['match', ['get', 'damage_level'], 'destroyed', '#B85C4A',
+              'major', '#C97B5A', 'minor', '#D4A05A', '#7A8B5A'],
+            'fill-opacity': 0.65,
+          } });
+        } else {
+          m.addLayer({ id, source: id, type: 'circle', paint: {
+            'circle-color': '#B5654A', 'circle-radius': 9, 'circle-opacity': 0.92,
+            'circle-stroke-color': '#F5EFE7', 'circle-stroke-width': 2,
+          } });
+        }
+        const source = m.getSource(id) as GeoJSONSource;
+        load().then(data => {
+          if (mapRef.current === m && m.getSource(id) === source) source.setData(data);
+        }).catch(console.error);
+      }
+
       map.setLayoutProperty('damage-region-glow', 'visibility', defaultLayers.damage ? 'visible' : 'none');
       map.setLayoutProperty('damage-region-points', 'visibility', defaultLayers.damage ? 'visible' : 'none');
 
@@ -341,6 +364,7 @@ export default function InteractiveMap({
     if (!mapReady || !map) return;
     const visibility = (enabled: boolean) => enabled ? 'visible' : 'none';
     if (map.getLayer('damage-region-glow')) {
+      map.setLayoutProperty('api-assets', 'visibility', visibility(layers.damage));
       map.setLayoutProperty('damage-region-glow', 'visibility', visibility(layers.damage));
       map.setLayoutProperty('damage-region-points', 'visibility', visibility(layers.damage));
       map.setLayoutProperty('regional-roads-line', 'visibility', visibility(layers.roads));

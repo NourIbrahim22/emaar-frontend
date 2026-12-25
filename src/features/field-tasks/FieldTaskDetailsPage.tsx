@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { getMyFieldTasks, completeFieldTask } from '../../lib/api';
+import { useEffect, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { ArrowRight, UploadCloud, AlertTriangle, CheckCircle, Send } from 'lucide-react';
 import MainLayout from '../../components/layout/MainLayout';
@@ -16,9 +17,22 @@ export default function FieldTaskDetailsPage({ userRole }: FieldTaskDetailsPageP
   const [damageLevel, setDamageLevel] = useState('major');
   const [notes, setNotes] = useState('');
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const [task, setTask] = useState<Awaited<ReturnType<typeof getMyFieldTasks>>[number]>();
+  useEffect(() => {
+    getMyFieldTasks().then(rows => setTask(rows.find(row => row.id === id))).catch(console.error);
+  }, [id]);
+
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setReportSubmitted(true);
+    if (!task) return;
+    try {
+      // TODO(MinIO): attach uploaded field images when storage is ready.
+      await completeFieldTask(task.id, { field_notes: notes,
+        observed_damage: damageLevel === 'no_damage' ? 'intact' : damageLevel });
+      setReportSubmitted(true);
+    } catch (error) {
+      window.alert(String(error));
+    }
   };
 
   return (
@@ -30,7 +44,7 @@ export default function FieldTaskDetailsPage({ userRole }: FieldTaskDetailsPageP
           </Link>
           <div>
             <h1 className="text-3xl font-bold text-slate-800">تفاصيل المهمة {id}</h1>
-            <p className="text-slate-500 mt-1">حي الجلوم - حلب</p>
+            <p className="text-slate-500 mt-1">{task?.location ?? '—'}</p>
           </div>
         </div>
 
@@ -45,15 +59,15 @@ export default function FieldTaskDetailsPage({ userRole }: FieldTaskDetailsPageP
                 </div>
                 <div className="flex justify-between">
                   <span className="text-slate-500">سبب التحقق:</span>
-                  <span className="font-bold text-amber-600">درجة الثقة منخفضة (52%)</span>
+                  <span className="font-bold text-amber-600">{task?.security_warning || '—'}</span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-slate-500">الموعد النهائي:</span>
-                  <span className="font-bold text-slate-800">2026-02-15</span>
+                  <span className="font-bold text-slate-800">{task?.due_date ?? '—'}</span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-slate-500">الإحداثيات:</span>
-                  <span className="font-bold text-slate-800">36.21, 37.14</span>
+                  <span className="font-bold text-slate-800">{task ? [...task.coordinates].reverse().join(', ') : '—'}</span>
                 </div>
               </div>
             </Card>

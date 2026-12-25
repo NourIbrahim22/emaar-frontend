@@ -1,3 +1,6 @@
+import { useAuth } from '../../contexts/AuthContext';
+import { useMapBounds } from '../../lib/mapUpdates';
+import { boundaryLists } from '../../lib/mapData';
 import { useState, useEffect } from 'react';
 import MainLayout from '../../components/layout/MainLayout';
 import MapView from '../../components/map/MapView';
@@ -17,6 +20,8 @@ interface AdminUnit {
 }
 
 export default function MapPage({ userRole }: MapPageProps) {
+  const { user } = useAuth();
+  const bounds = useMapBounds(user?.id);
   const [governorates, setGovernorates] = useState<AdminUnit[]>([]);
   const [districts, setDistricts] = useState<AdminUnit[]>([]);
   const [subdistricts, setSubdistricts] = useState<AdminUnit[]>([]);
@@ -28,28 +33,12 @@ export default function MapPage({ userRole }: MapPageProps) {
   // تحميل البيانات عند بدء التشغيل
   useEffect(() => {
     const loadData = async () => {
-      // تحميل المحافظات
-      const admin1 = await fetch(admin1Url).then(res => res.json());
-      setGovernorates(admin1.features.map((f: any) => ({
-        pcode: f.properties.adm1_pcode,
-        name: f.properties.adm1_name1 || f.properties.adm1_name,
-      })));
-
-      // تحميل المناطق
-      const admin2 = await fetch(admin2Url).then(res => res.json());
-      setDistricts(admin2.features.map((f: any) => ({
-        pcode: f.properties.adm2_pcode,
-        name: f.properties.adm2_name1 || f.properties.adm2_name,
-        parentPcode: f.properties.adm1_pcode,
-      })));
-
-      // تحميل النواحي
-      const admin3 = await fetch(admin3Url).then(res => res.json());
-      setSubdistricts(admin3.features.map((f: any) => ({
-        pcode: f.properties.adm3_pcode,
-        name: f.properties.adm3_name1 || f.properties.adm3_name,
-        parentPcode: f.properties.adm2_pcode,
-      })));
+      const lists = await boundaryLists(await Promise.all(
+        [admin1Url, admin2Url, admin3Url].map(url => fetch(url).then(res => res.json()))
+      ));
+      setGovernorates(lists[0]);
+      setDistricts(lists[1]);
+      setSubdistricts(lists[2]);
     };
 
     loadData();
@@ -166,7 +155,7 @@ export default function MapPage({ userRole }: MapPageProps) {
 
           {/* الخريطة */}
           <div className="lg:col-span-3">
-            <MapView filterPcode={filter.pcode} filterLevel={filter.level} />
+            <MapView bounds={bounds} filterPcode={filter.pcode} filterLevel={filter.level} />
           </div>
         </div>
       </div>

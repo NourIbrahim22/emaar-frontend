@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react';
+import { getAuditLogs } from '../../lib/api';
+import { useEffect, useMemo, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import {
   Activity,
@@ -26,7 +27,7 @@ interface AuditLogPageProps {
 }
 
 interface AuditLogEntry {
-  id: number;
+  id: string;
   user: string;
   role: string;
   action: string;
@@ -35,16 +36,6 @@ interface AuditLogEntry {
   after: string;
   timestamp: string;
 }
-
-const auditLogs: AuditLogEntry[] = [
-  { id: 1, user: 'أحمد الخطيب', role: 'موظف إدارة النظام', action: 'اعتماد تقييم', entity: 'تقييم #5521', before: 'قيد المراجعة', after: 'معتمد', timestamp: '2026-02-10 14:32:15' },
-  { id: 2, user: 'سارة محمود', role: 'مهندس مدني', action: 'رفع صور', entity: 'صور حلب - الجلوم', before: 'لا توجد', after: '2 صورة', timestamp: '2026-02-10 13:45:00' },
-  { id: 3, user: 'خالد العلي', role: 'موظف إدارة النظام', action: 'تعديل أسعار', entity: 'أسمنت', before: '80 $', after: '85 $', timestamp: '2026-02-10 11:20:30' },
-  { id: 4, user: 'ليلى حسن', role: 'جهة مانحة', action: 'تصدير تقرير', entity: 'تقرير ROI', before: 'لا يوجد', after: 'PDF', timestamp: '2026-02-10 10:15:00' },
-  { id: 5, user: 'أحمد الخطيب', role: 'موظف إدارة النظام', action: 'اعتماد خطة أولويات', entity: 'خطة حلب', before: 'مسودة', after: 'معتمدة', timestamp: '2026-02-09 16:50:00' },
-  { id: 6, user: 'يوسف إبراهيم', role: 'فريق ميداني', action: 'تحديث مهمة', entity: 'FT-001', before: 'بانتظار التنفيذ', after: 'مكتملة', timestamp: '2026-02-09 15:30:00' },
-  { id: 7, user: 'نور الهدى', role: 'مهندس مدني', action: 'تعديل تقييم', entity: 'تقييم #5523', before: 'مدمر', after: 'متضرر كبير', timestamp: '2026-02-09 12:00:00' },
-];
 
 const actionStyles: Record<string, { badge: string; icon: typeof BadgeCheck; accent: string }> = {
   'اعتماد تقييم': {
@@ -84,7 +75,6 @@ const actionStyles: Record<string, { badge: string; icon: typeof BadgeCheck; acc
   },
 };
 
-const actionFilters = [...new Set(auditLogs.map((entry) => entry.action))];
 const timestampFormatter = new Intl.DateTimeFormat('ar-SY', {
   dateStyle: 'medium',
   timeStyle: 'short',
@@ -168,6 +158,14 @@ export default function AuditLogPage({ userRole }: AuditLogPageProps) {
   const [visibleCount, setVisibleCount] = useState(5);
   const [isLoadingMore, setIsLoadingMore] = useState(false);
 
+  const [auditLogs, setAuditLogs] = useState<AuditLogEntry[]>([]);
+  useEffect(() => {
+    getAuditLogs().then(rows => setAuditLogs(rows.map(row => ({
+      id: row.id, user: row.user_name, role: row.role_name ?? '—', action: row.action_type,
+      timestamp: row.timestamp, entity: '—', before: '—', after: '—',
+    })))).catch(console.error);
+  }, []);
+  const actionFilters = [...new Set(auditLogs.map(entry => entry.action))];
   const filteredLogs = useMemo(() => {
     const query = searchQuery.trim().toLocaleLowerCase('ar');
     return auditLogs.filter((log) => {
@@ -176,7 +174,7 @@ export default function AuditLogPage({ userRole }: AuditLogPageProps) {
       const matchesFilter = filterAction === 'all' || log.action === filterAction;
       return matchesSearch && matchesFilter;
     });
-  }, [filterAction, searchQuery]);
+  }, [auditLogs, filterAction, searchQuery]);
 
   const visibleLogs = filteredLogs.slice(0, visibleCount);
   const activeUsers = new Set(auditLogs.map((entry) => entry.user)).size;
