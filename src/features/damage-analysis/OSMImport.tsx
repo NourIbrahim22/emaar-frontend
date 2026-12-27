@@ -3,15 +3,11 @@ import { Globe, Loader2, RefreshCw, X } from 'lucide-react';
 import Button from '../../components/ui/Button';
 import Card from '../../components/ui/Card';
 import {
-  fetchOSMImport, getAdminBoundaries, getOSMImports, type Boundary, type OSMBounds, type OSMLog,
+  fetchOSMImport, getAdminBoundaries, getOSMImports, type Boundary, type OSMLog,
 } from '../../lib/api';
 
 const layers = { buildings: 'المباني', roads: 'الطرق' };
 const states = { queued: 'في الانتظار', running: 'قيد التنفيذ', completed: 'مكتمل', failed: 'فشل' };
-const coordinates = [
-  ['min_lat', 'خط العرض الأدنى', 90], ['min_lon', 'خط الطول الأدنى', 180],
-  ['max_lat', 'خط العرض الأعلى', 90], ['max_lon', 'خط الطول الأعلى', 180],
-] as const;
 const field = 'w-full px-3 py-2 border border-[#E5D9CC] rounded-lg bg-white text-sm focus:ring-2 focus:ring-[#D97706] focus:border-transparent';
 const warning = 'rounded-2xl border border-amber-200 bg-amber-50/70 p-4 text-xs leading-5 text-amber-900';
 
@@ -47,16 +43,11 @@ export function OSMImportModal({ initialRegion, onClose, onSuccess, onFailure }:
     e.preventDefault();
     if (running) return;
     const data = new FormData(e.currentTarget);
-    const bbox = coordinates.map(([key]) => Number(data.get(key))) as OSMBounds;
-    if (bbox[0] >= bbox[2] || bbox[1] >= bbox[3]) {
-      setError('يجب أن يكون الحد الأدنى أصغر من الحد الأعلى لكل إحداثي.');
-      return;
-    }
     setError('');
     setRunning(true);
     try {
       const layer = data.get('layer') === 'roads' ? 'roads' : 'buildings';
-      const entry = await fetchOSMImport({ p_code: selected, layer, bbox });
+      const entry = await fetchOSMImport({ p_code: selected, layer });
       onSuccess(entry);
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
@@ -85,21 +76,13 @@ export function OSMImportModal({ initialRegion, onClose, onSuccess, onFailure }:
               {regions.map(r => <option key={r.id} value={r.id}>{r.governorate_district} · {r.p_code}</option>)}
             </select>
           </label>
+          <p className="text-xs font-bold text-[#96754F]">سيتم حساب نطاق المنطقة تلقائياً.</p>
           <label className="block text-sm font-medium text-[#3E2A20]">
             الطبقة
             <select name="layer" className={field}>
               {Object.entries(layers).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
             </select>
           </label>
-          <div className="grid grid-cols-2 gap-3">
-            {coordinates.map(([key, label, limit]) => (
-              <label key={key} className="block text-sm font-medium text-[#3E2A20]">
-                {label}
-                <input className={field} dir="ltr" type="number" step="any" min={-limit} max={limit}
-                  required name={key} placeholder={key} />
-              </label>
-            ))}
-          </div>
         </fieldset>
         {error && <p role="alert" className={warning}>{error}</p>}
         <div className="flex gap-3">

@@ -62,10 +62,10 @@ function validate(fd: FormData): FieldErrors {
     errors.fullName = 'الاسم قصير جداً (3 أحرف على الأقل)';
 
   if (!fd.email.trim()) errors.email = 'البريد الإلكتروني مطلوب';
-  else if (!EMAIL_RE.test(fd.email)) errors.email = 'بريد إلكتروني غير صالح';
+  else if (!EMAIL_RE.test(fd.email.trim())) errors.email = 'بريد إلكتروني غير صالح';
 
   if (!fd.password) errors.password = 'كلمة المرور مطلوبة';
-  else if (fd.password.length < 8)
+  else if (Array.from(fd.password.trim()).length < 8)
     errors.password = 'كلمة المرور يجب أن تكون 8 أحرف على الأقل';
 
   if (!fd.confirmPassword) errors.confirmPassword = 'تأكيد كلمة المرور مطلوب';
@@ -133,6 +133,7 @@ export default function RegisterForm() {
   const strength = useMemo(() => getStrength(formData.password), [formData.password]);
 
   const update = <K extends keyof FormData>(key: K, value: FormData[K]) => {
+    setSubmitError(null);
     setFormData((fd) => ({ ...fd, [key]: value }));
     if (touched[key]) {
       const newErrors = validate({ ...formData, [key]: value });
@@ -148,6 +149,7 @@ export default function RegisterForm() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (submitting) return;
     setSubmitError(null);
 
     const newErrors = validate(formData);
@@ -170,8 +172,9 @@ export default function RegisterForm() {
       await register({ username: email, email, first_name, last_name: rest.join(' '),
         role_name: formData.role, password: formData.password });
       navigate('/login');
-    } catch {
-      setSubmitError('تعذّر إنشاء الحساب. حاول مرة أخرى.');
+    } catch (error) {
+      setSubmitError(error instanceof Error && error.message
+        ? error.message : 'تعذّر إنشاء الحساب. حاول مرة أخرى.');
     } finally {
       setSubmitting(false);
     }
@@ -463,6 +466,7 @@ export default function RegisterForm() {
       <AnimatePresence>
         {submitError && (
           <motion.div
+            role="alert"
             initial={{ opacity: 0, y: -4 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -4 }}

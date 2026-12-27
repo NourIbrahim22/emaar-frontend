@@ -46,6 +46,17 @@ export function refresh() {
   return refreshing;
 }
 
+class ApiError extends Error {
+  readonly status: number;
+  readonly data: unknown;
+
+  constructor(status: number, data: unknown, message: string) {
+    super(message);
+    this.status = status;
+    this.data = data;
+  }
+}
+
 async function sendRequest(path: string, options: RequestInit, protectedRoute: boolean) {
   const session = localStorage.getItem('refresh');
   const access = localStorage.getItem('access');
@@ -69,7 +80,8 @@ async function sendRequest(path: string, options: RequestInit, protectedRoute: b
   }
   if (!response.ok) {
     const data = await response.json().catch(() => null);
-    throw new Error(data?.detail || Object.values(data ?? {}).flat().join(' ') || 'HTTP ' + response.status);
+    const message = typeof data === 'string' ? data : data?.detail || Object.values(data ?? {}).flat().join(' ');
+    throw new ApiError(response.status, data, message || 'HTTP ' + response.status);
   }
   return response;
 }
@@ -81,7 +93,52 @@ export async function request<T>(path: string, options: RequestInit = {}, protec
 
 export const login = (username: string, password: string) =>
   request<Tokens>(accounts + 'login/', json({ username, password }), false).then(save);
-export const register = (data: Payload) => request(accounts + 'register/', json(data), false);
+export const requestPasswordReset = (email: string) =>
+  request<{ detail: string; reset_token?: string }>(accounts + 'password-reset/', json({ email }), false);
+export const confirmPasswordReset = (token: string, new_password: string) =>
+  request<{ detail: string }>(accounts + 'password-reset/confirm/', json({ token, new_password }), false);
+
+type Registration = {
+  username: string; email: string; password: string; role_name: UserRole;
+  first_name?: string; last_name?: string;
+};
+
+function registrationError(error: unknown) {
+  if (!(error instanceof ApiError)) return new Error('تعذّر الاتصال بالخادم. تحقق من الاتصال وأعد المحاولة.');
+  const data = error.data;
+  if (data && typeof data === 'object' && !Array.isArray(data)) {
+    const labels: Record<string, string> = {
+      username: 'اسم المستخدم', email: 'البريد الإلكتروني', password: 'كلمة المرور',
+      first_name: 'الاسم الأول', last_name: 'اسم العائلة', role_name: 'الدور الوظيفي',
+    };
+    const messages = Object.entries(data).flatMap(([field, value]) => {
+      const items = Array.isArray(value) ? value : [value];
+      return items.filter((item): item is string => typeof item === 'string').map(item =>
+        labels[field] && !item.includes(labels[field]) ? labels[field] + ' — ' + item : item);
+    });
+    if (messages.length) return new Error(messages.join(' '));
+  }
+  return error;
+}
+
+export async function register(data: Registration) {
+  const path = accounts + 'register/';
+  const options = json(data);
+  try {
+    try {
+      return await request(path, options, false);
+    } catch (error) {
+      if (!(error instanceof ApiError) || error.status !== 403) throw error;
+      const csrf = document.cookie.match(/(?:^|;\s*)csrftoken=([^;]+)/)?.[1];
+      if (!csrf) throw error;
+      return await request(path, {
+        ...options, credentials: 'include', headers: { 'X-CSRFToken': decodeURIComponent(csrf) },
+      }, false);
+    }
+  } catch (error) {
+    throw registrationError(error);
+  }
+}
 export type Profile = {
   id: string; username: string; email: string; first_name: string; last_name: string; role_name: UserRole;
 };
@@ -148,7 +205,7 @@ export type OSMLog = {
 const imports = geo + 'osm-imports/';
 export const createOSMImport = (payload: { imported_layer: OSMLayer; p_code: string; bbox?: OSMBounds }) =>
   request<OSMLog>(imports, json(payload));
-export const fetchOSMImport = (payload: { layer: OSMLayer; p_code: string; bbox: OSMBounds }) =>
+export const fetchOSMImport = (payload: { layer: OSMLayer; p_code: string; bbox?: OSMBounds | null }) =>
   request<OSMLog>(imports + 'fetch/', json(payload));
 export const getOSMImports = () => request<OSMLog[]>(imports);
 export const getOSMImport = (id: string) => request<OSMLog>(imports + encodeURIComponent(id) + '/');
@@ -204,6 +261,31 @@ export const getFieldTeamReports = (params: {
 export const getFieldTeamReportSummary = () => request<{
   tasks_completed: number; hazards_reported: number; hazards_cleared: number; regions_covered: number;
 }>(assessments + 'field-team-reports/summary/');
+
+export type MaterialPriceInput = {
+  material_name: string;
+  unit_price: number | string;
+  engineering_coefficient?: number | string;
+  unit?: string;
+  stock?: number | string;
+  source?: string;
+  previous_price?: number | string | null;
+  effective_date?: string | null;
+};
+export type MaterialPriceSnapshot = {
+  id: string; material_name: string; unit_price: string; engineering_coefficient: string;
+  snapshot_timestamp: string; unit: string; stock: string; source: string;
+  previous_price: string | null; effective_date: string | null;
+};
+type MaterialFilters = { material_name?: string; search?: string };
+export const getMaterialPrices = (params: MaterialFilters = {}) =>
+  request<MaterialPriceSnapshot[]>(reportUrl('material-prices/', params));
+export const getLatestMaterialPrices = (params: MaterialFilters = {}) =>
+  request<MaterialPriceSnapshot[]>(reportUrl('material-prices/latest/', params));
+export const createMaterialPrice = (payload: MaterialPriceInput) =>
+  request<MaterialPriceSnapshot>(assessments + 'material-prices/', json(payload));
+export const getMaterialPriceHistory = (material_name?: string, limit?: number) =>
+  request<MaterialPriceSnapshot[]>(reportUrl('material-prices/history/', { material_name, limit: limit?.toString() }));
 
 export type PendingAssessment = Assessment & {
   p_code: string;

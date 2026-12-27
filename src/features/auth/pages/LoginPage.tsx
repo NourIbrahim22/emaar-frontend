@@ -208,10 +208,10 @@ const item = {
   show: { opacity: 1, y: 0, transition: { type: 'spring' as const, stiffness: 120, damping: 16 } },
 };
 
-const inputClass =
+export const inputClass =
   'peer block w-full rounded-xl border-2 border-[#E5D9CC] bg-white/70 py-3.5 pr-12 pl-12 text-right text-[#3E2A20] placeholder-[#B8A596] outline-none transition focus:border-[#C2622F] focus:bg-white focus:shadow-[0_8px_24px_-10px_rgba(194,98,47,0.45)]';
 
-function Field({ label, icon, children }: { label: string; icon: ReactNode; children: ReactNode }) {
+export function Field({ label, icon, children }: { label: string; icon: ReactNode; children: ReactNode }) {
   return (
     <motion.label variants={item} className="block">
       <span className="mb-2 block text-sm font-bold text-[#3E2A20]">{label}</span>
@@ -392,7 +392,7 @@ const FEATURES = [
 
 const HEADLINE = [['من', 'صورة', 'فضائية...'], ['إلى', 'خطة', 'إعمار']];
 
-export default function LoginPage() {
+export function AuthLayout({ children }: { children: ReactNode }) {
   const x = useSpring(useMotionValue(300), { stiffness: 60, damping: 20 });
   const y = useSpring(useMotionValue(300), { stiffness: 60, damping: 20 });
   const glow = useMotionTemplate`radial-gradient(420px circle at ${x}px ${y}px, rgba(232,145,70,0.22), transparent 70%)`;
@@ -496,15 +496,7 @@ export default function LoginPage() {
                 transition={{ duration: 6, repeat: Infinity, ease: 'linear' }}
               />
               <div className="relative rounded-[22px] bg-[#FFFBF5] p-6 sm:p-8">
-                <h2 className="text-2xl font-bold text-[#3E2A20]">مرحباً بعودتك</h2>
-                <p className="mb-6 mt-1 text-sm text-[#6B5B4A]">سجّل الدخول للمتابعة إلى لوحة التحكم</p>
-                <LoginForm />
-                <p className="mt-6 text-center text-sm text-[#6B5B4A]">
-                  ليس لديك حساب؟{' '}
-                  <Link to="/register" className="font-bold text-[#C2622F] hover:text-[#8A3B1E]">
-                    إنشاء حساب جديد
-                  </Link>
-                </p>
+                {children}
               </div>
             </div>
 
@@ -515,5 +507,20 @@ export default function LoginPage() {
         </main>
       </div>
     </MotionConfig>
+  );
+}
+export default function LoginPage() {
+  return (
+    <AuthLayout>
+      <h2 className="text-2xl font-bold text-[#3E2A20]">مرحباً بعودتك</h2>
+      <p className="mb-6 mt-1 text-sm text-[#6B5B4A]">سجّل الدخول للمتابعة إلى لوحة التحكم</p>
+      <LoginForm />
+      <p className="mt-6 text-center text-sm text-[#6B5B4A]">
+        ليس لديك حساب؟{' '}
+        <Link to="/register" className="font-bold text-[#C2622F] hover:text-[#8A3B1E]">
+          إنشاء حساب جديد
+        </Link>
+      </p>
+    </AuthLayout>
   );
 }

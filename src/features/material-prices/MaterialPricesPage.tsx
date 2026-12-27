@@ -1,4 +1,9 @@
 import { useState, useMemo, useRef, useEffect } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  createMaterialPrice, getLatestMaterialPrices, getMaterialPriceHistory,
+  type MaterialPriceSnapshot, type MaterialPriceInput,
+} from '../../lib/api';
 import { createPortal } from 'react-dom';
 import {
   Calculator,
@@ -40,7 +45,9 @@ interface MaterialPricesPageProps {
    Types
    ============================================================ */
 interface Material {
-  id: number;
+  id: string;
+  coefficient: string;
+  recordedAt: string;
   material: string;
   unit: string;
   price: number;
@@ -57,17 +64,8 @@ type SortKey = 'name' | 'price-asc' | 'price-desc' | 'stock' | 'change' | 'recen
 type ViewMode = 'cards' | 'table' | 'chart';
 
 /* ============================================================
-   Initial data
+   Units
    ============================================================ */
-const INITIAL_PRICES: Material[] = [
-  { id: 1, material: 'أسمنت', unit: 'طن', price: 85, previousPrice: 80, source: 'نشرة أسعار محلية', effectiveDate: '2026-02-01', stock: 1250, trend: 'up', history: [70, 72, 75, 78, 80, 85] },
-  { id: 2, material: 'حديد تسليح', unit: 'طن', price: 620, previousPrice: 600, source: 'نشرة أسعار محلية', effectiveDate: '2026-02-01', stock: 320, trend: 'up', history: [580, 590, 595, 600, 610, 620] },
-  { id: 3, material: 'رمل', unit: 'م³', price: 12, previousPrice: 12, source: 'مورد محلي', effectiveDate: '2026-01-15', stock: 4500, trend: 'stable', history: [12, 12, 12, 12, 12, 12] },
-  { id: 4, material: 'حصى', unit: 'م³', price: 15, previousPrice: 16, source: 'مورد محلي', effectiveDate: '2026-01-15', stock: 3200, trend: 'down', history: [18, 17, 16.5, 16, 15.5, 15] },
-  { id: 5, material: 'طوب', unit: 'وحدة', price: 0.35, previousPrice: 0.35, source: 'مورد محلي', effectiveDate: '2026-01-10', stock: 85000, trend: 'stable', history: [0.35, 0.35, 0.35, 0.35, 0.35, 0.35] },
-  { id: 6, material: 'عمالة', unit: 'ساعة', price: 3.5, previousPrice: 3.2, source: 'وزارة العمل', effectiveDate: '2026-01-01', stock: 12000, trend: 'up', history: [3, 3.1, 3.2, 3.3, 3.4, 3.5] },
-];
-
 const UNITS = ['طن', 'م³', 'وحدة', 'ساعة', 'م²', 'كجم', 'لتر'];
 
 const TREND_STYLES: Record<
@@ -104,7 +102,33 @@ const changePercent = (price: number, prev: number) => {
   return ((price - prev) / prev) * 100;
 };
 
-const genId = () => Math.max(0, ...INITIAL_PRICES.map((p) => p.id)) + Math.floor(Math.random() * 1000);
+async function loadMaterials(): Promise<Material[]> {
+  const latest = await getLatestMaterialPrices();
+  if (!latest.length) return [];
+  const snapshots = await getMaterialPriceHistory(latest.length === 1 ? latest[0].material_name : undefined, 6);
+  const series = new Map<string, MaterialPriceSnapshot[]>();
+  for (const snapshot of snapshots) {
+    const points = series.get(snapshot.material_name) ?? [];
+    points.push(snapshot);
+    series.set(snapshot.material_name, points);
+  }
+  return latest.map(row => {
+    const points = series.get(row.material_name) ?? [];
+    const index = points.findIndex(p => p.id === row.id);
+    const history = index < 0 ? [Number(row.unit_price)] : points.slice(0, index + 1).map(p => Number(p.unit_price));
+    const price = Number(row.unit_price);
+    const previousPrice = Number(row.previous_price ?? history.at(-2) ?? price);
+    return {
+      id: row.id, material: row.material_name, unit: row.unit, price, previousPrice,
+      coefficient: row.engineering_coefficient, recordedAt: row.snapshot_timestamp,
+      source: row.source, stock: Number(row.stock),
+      effectiveDate: row.effective_date ?? row.snapshot_timestamp.slice(0, 10),
+      trend: calcTrend(price, previousPrice), history,
+    };
+  });
+}
+
+const emptyPrices: Material[] = [];
 
 /* ============================================================
    Sparkline
@@ -127,7 +151,7 @@ function Sparkline({
     const min = Math.min(...data);
     const range = max - min || 1;
     const pts = data.map((val, i) => {
-      const x = (i / (data.length - 1)) * width;
+      const x = (i / Math.max(1, data.length - 1)) * width;
       const y = height - ((val - min) / range) * height;
       return { x, y };
     });
@@ -178,77 +202,51 @@ function MaterialFormModal({
   open: boolean;
   editing: Material | null;
   onClose: () => void;
-  onSave: (data: MaterialFormData) => void;
+  onSave: (data: MaterialFormData) => Promise<void>;
 }) {
   const [form, setForm] = useState<MaterialFormData>(() => ({
-    material: '',
-    unit: 'طن',
-    price: '',
-    previousPrice: '',
-    stock: '',
-    source: '',
-    effectiveDate: new Date().toISOString().split('T')[0],
+    material: editing?.material ?? '',
+    unit: editing?.unit || 'طن',
+    price: editing ? String(editing.price) : '',
+    previousPrice: editing ? String(editing.price) : '',
+    stock: editing ? String(editing.stock) : '',
+    source: editing?.source ?? '',
+    effectiveDate: editing?.effectiveDate ?? new Date().toISOString().split('T')[0],
   }));
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
 
-  /* Reset form when opened */
-  useEffect(() => {
-    if (open) {
-      setForm(
-        editing
-          ? {
-              material: editing.material,
-              unit: editing.unit,
-              price: String(editing.price),
-              previousPrice: String(editing.previousPrice),
-              stock: String(editing.stock),
-              source: editing.source,
-              effectiveDate: editing.effectiveDate,
-            }
-          : {
-              material: '',
-              unit: 'طن',
-              price: '',
-              previousPrice: '',
-              stock: '',
-              source: '',
-              effectiveDate: new Date().toISOString().split('T')[0],
-            }
-      );
-      setErrors({});
-      setSaving(false);
-    }
-  }, [open, editing]);
-
   /* Esc */
   useEffect(() => {
-    if (!open) return;
+    if (!open || saving) return;
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [open, onClose]);
+  }, [open, onClose, saving]);
 
   const update = (k: keyof MaterialFormData, v: string) => {
     setForm((f) => ({ ...f, [k]: v }));
     setErrors((e) => ({ ...e, [k]: '' }));
   };
 
-  const handleSave = () => {
+  const handleSave = async () => {
     const errs: Record<string, string> = {};
     if (!form.material.trim()) errs.material = 'اسم المادة مطلوب';
     if (!form.price || isNaN(parseFloat(form.price))) errs.price = 'سعر صالح مطلوب';
     else if (parseFloat(form.price) < 0) errs.price = 'يجب أن يكون السعر موجباً';
-    if (!form.stock || isNaN(parseFloat(form.stock))) errs.stock = 'مخزون صالح مطلوب';
+    if (!form.stock || isNaN(parseFloat(form.stock)) || Number(form.stock) < 0) errs.stock = 'مخزون صالح مطلوب';
     if (Object.keys(errs).length > 0) {
       setErrors(errs);
       return;
     }
     setSaving(true);
-    setTimeout(() => {
-      onSave(form);
+    try {
+      await onSave(form);
+    } catch {
+      setErrors({ save: 'تعذّر حفظ السعر. تحقق من القيم والاتصال بالخادم وأعد المحاولة.' });
+    } finally {
       setSaving(false);
-    }, 500);
+    }
   };
 
   if (typeof document === 'undefined') return null;
@@ -261,7 +259,7 @@ function MaterialFormModal({
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           className="fixed inset-0 z-[100] flex items-center justify-center bg-[#1A0F0A]/60 p-4 backdrop-blur-sm"
-          onMouseDown={(e) => e.target === e.currentTarget && onClose()}
+          onMouseDown={(e) => !saving && e.target === e.currentTarget && onClose()}
         >
           <motion.div
             initial={{ opacity: 0, scale: 0.96, y: 20 }}
@@ -289,7 +287,7 @@ function MaterialFormModal({
                 </div>
               </div>
               <button
-                onClick={onClose}
+                disabled={saving} onClick={onClose}
                 className="grid h-8 w-8 place-items-center rounded-lg text-[#96754F] transition hover:bg-[#FAF3E8] hover:text-[#6B3A1F]"
                 aria-label="إغلاق"
               >
@@ -432,10 +430,11 @@ function MaterialFormModal({
               </div>
             </div>
 
+            {errors.save && <p role="alert" className="mt-1 text-[11px] text-red-600">{errors.save}</p>}
             {/* Footer */}
             <div className="flex gap-2 border-t border-[#E5D5BF] bg-[#FAF3E8]/50 p-4">
               <button
-                onClick={onClose}
+                disabled={saving} onClick={onClose}
                 className="flex-1 rounded-lg border border-[#E5D5BF] bg-white px-4 py-2.5 text-xs font-bold text-[#6B4A2E] transition hover:bg-[#FAF3E8]"
               >
                 إلغاء
@@ -473,15 +472,32 @@ export default function MaterialPricesPage({ userRole }: MaterialPricesPageProps
   const shouldReduceMotion = useReducedMotion() ?? false;
   const canEdit = userRole === 'engineer';
 
-  const [prices, setPrices] = useState<Material[]>(INITIAL_PRICES);
+  const client = useQueryClient();
+  const materials = useQuery({ queryKey: ['material-prices', 'current'], queryFn: loadMaterials, retry: 1 });
+  const prices = materials.data ?? emptyPrices;
   const [query, setQuery] = useState('');
   const [trendFilter, setTrendFilter] = useState<TrendFilter>('all');
   const [sortKey, setSortKey] = useState<SortKey>('name');
   const [viewMode, setViewMode] = useState<ViewMode>('cards');
+  const [formVersion, setFormVersion] = useState(0);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingPrice, setEditingPrice] = useState<Material | null>(null);
   const [toast, setToast] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
-  const [lastAction, setLastAction] = useState<{ id: number; previous: Material } | null>(null);
+  const [lastAction, setLastAction] = useState<{ id: string; previous: Material } | null>(null);
+  const [undoing, setUndoing] = useState(false);
+  const [search, setSearch] = useState('');
+  useEffect(() => {
+    const timer = window.setTimeout(() => setSearch(query.trim()), 250);
+    return () => window.clearTimeout(timer);
+  }, [query]);
+
+  const matches = useQuery({
+    queryKey: ['material-prices', 'search', search],
+    queryFn: () => getLatestMaterialPrices({ search }),
+    enabled: Boolean(search), retry: 1,
+  });
+  const searching = Boolean(query.trim()) && (search !== query.trim() || matches.isPending);
+  const loadFailed = materials.isError || (Boolean(query.trim()) && search === query.trim() && matches.isError);
 
   const searchRef = useRef<HTMLInputElement>(null);
 
@@ -520,10 +536,8 @@ export default function MaterialPricesPage({ userRole }: MaterialPricesPageProps
   const filteredPrices = useMemo(() => {
     let list = prices;
     if (query.trim()) {
-      const q = query.trim().toLowerCase();
-      list = list.filter(
-        (p) => p.material.toLowerCase().includes(q) || p.source.toLowerCase().includes(q)
-      );
+      const names = new Set(matches.data?.map(row => row.material_name));
+      list = list.filter(p => names.has(p.material));
     }
     if (trendFilter !== 'all') list = list.filter((p) => p.trend === trendFilter);
 
@@ -553,70 +567,62 @@ export default function MaterialPricesPage({ userRole }: MaterialPricesPageProps
         break;
     }
     return sorted;
-  }, [prices, query, trendFilter, sortKey]);
+  }, [prices, query, matches.data, trendFilter, sortKey]);
 
   /* Handlers */
   const handleAdd = () => {
     setEditingPrice(null);
+    setFormVersion(n => n + 1);
     setIsModalOpen(true);
   };
 
   const handleEdit = (m: Material) => {
     if (!canEdit) return;
     setEditingPrice(m);
+    setFormVersion(n => n + 1);
     setIsModalOpen(true);
   };
 
-  const handleSave = (form: MaterialFormData) => {
-    const price = parseFloat(form.price);
-    const prev = form.previousPrice ? parseFloat(form.previousPrice) : price;
-    const stock = parseFloat(form.stock);
-    const trend = calcTrend(price, prev);
+  const saveSnapshot = async (payload: MaterialPriceInput) => {
+    const row = await createMaterialPrice(payload);
+    await client.invalidateQueries({ queryKey: ['material-prices'] });
+    return row;
+  };
 
-    if (editingPrice) {
-      const updated: Material = {
-        ...editingPrice,
-        material: form.material.trim(),
-        unit: form.unit,
-        price,
-        previousPrice: prev,
-        stock,
-        source: form.source.trim() || editingPrice.source,
-        effectiveDate: form.effectiveDate,
-        trend,
-        history: [...editingPrice.history.slice(-5), price],
-      };
-      setPrices((prev) =>
-        prev.map((p) => (p.id === editingPrice.id ? updated : p))
-      );
-      setLastAction({ id: editingPrice.id, previous: editingPrice });
-      setToast({ type: 'success', message: `تم تحديث سعر ${form.material}` });
-    } else {
-      const newMat: Material = {
-        id: genId(),
-        material: form.material.trim(),
-        unit: form.unit,
-        price,
-        previousPrice: prev,
-        stock,
-        source: form.source.trim() || 'غير محدد',
-        effectiveDate: form.effectiveDate,
-        trend,
-        history: [prev, price],
-      };
-      setPrices((prev) => [newMat, ...prev]);
-      setToast({ type: 'success', message: `تمت إضافة ${form.material}` });
-    }
+  const handleSave = async (form: MaterialFormData) => {
+    if (!canEdit) return;
+    const name = form.material.trim();
+    const previous = prices.find(p => p.material === name);
+    const row = await saveSnapshot({
+      material_name: name, unit_price: form.price,
+      engineering_coefficient: previous?.coefficient ?? editingPrice?.coefficient ?? '1.000',
+      previous_price: form.previousPrice || null,
+      stock: form.stock, source: form.source.trim(), unit: form.unit,
+      effective_date: form.effectiveDate || null,
+    });
+    setLastAction(previous ? { id: row.id, previous } : null);
+    setToast({ type: 'success', message: editingPrice ? 'تم تحديث سعر ' + form.material : 'تمت إضافة ' + form.material });
+    if (!editingPrice) resetFilters();
     setIsModalOpen(false);
   };
 
-  const handleUndo = () => {
-    if (!lastAction) return;
-    setPrices((prev) =>
-      prev.map((p) => (p.id === lastAction.id ? lastAction.previous : p))
-    );
-    setToast({ type: 'success', message: 'تم التراجع عن آخر تعديل' });
-    setLastAction(null);
+  const handleUndo = async () => {
+    if (!lastAction || !canEdit || undoing) return;
+    const previous = lastAction.previous;
+    setUndoing(true);
+    try {
+      await saveSnapshot({
+        material_name: previous.material, unit_price: String(previous.price),
+        engineering_coefficient: previous.coefficient, stock: String(previous.stock),
+        unit: previous.unit, source: previous.source, effective_date: previous.effectiveDate,
+      });
+      setToast({ type: 'success', message: 'تم التراجع عن آخر تعديل' });
+      setLastAction(null);
+    } catch {
+      setToast({ type: 'error', message: 'تعذّر التراجع عن آخر تعديل' });
+    } finally {
+      setUndoing(false);
+    }
   };
 
   const handleExport = () => {
@@ -854,9 +860,9 @@ export default function MaterialPricesPage({ userRole }: MaterialPricesPageProps
                 {t === 'all' ? 'الكل' : TREND_STYLES[t].label}
               </button>
             ))}
-            {lastAction && (
+            {canEdit && lastAction && prices.some(p => p.id === lastAction.id) && (
               <button
-                onClick={handleUndo}
+                disabled={undoing} onClick={handleUndo}
                 className="ml-auto flex items-center gap-1 rounded-full bg-amber-50 px-2.5 py-1 text-[10px] font-bold text-amber-800 transition hover:bg-amber-100"
               >
                 <Undo2 className="h-3 w-3" />
@@ -868,7 +874,20 @@ export default function MaterialPricesPage({ userRole }: MaterialPricesPageProps
 
         {/* ============ RESULTS ============ */}
         <AnimatePresence mode="wait">
-          {filteredPrices.length === 0 ? (
+          {materials.isPending || searching || loadFailed ? (
+            <motion.div key="state" role={loadFailed ? 'alert' : 'status'}
+              className="rounded-2xl border border-[#E5D5BF] bg-white p-12 text-center shadow-sm">
+              {loadFailed ? (
+                <>
+                  <p className="mt-1 text-sm text-[#96754F]">تعذّر تحميل أسعار المواد</p>
+                  <button onClick={() => void client.invalidateQueries({ queryKey: ['material-prices'] })}
+                    className="mt-4 rounded-lg bg-gradient-to-l from-[#B87333] to-[#6B3A1F] px-4 py-2 text-sm font-bold text-white shadow-md transition hover:shadow-lg">
+                    إعادة المحاولة
+                  </button>
+                </>
+              ) : 'جارٍ تحميل أسعار المواد...'}
+            </motion.div>
+          ) : filteredPrices.length === 0 ? (
             <motion.div
               key="empty"
               initial={{ opacity: 0 }}
@@ -934,7 +953,7 @@ export default function MaterialPricesPage({ userRole }: MaterialPricesPageProps
         <div className="flex items-center gap-2 text-xs text-[#96754F]">
           <History className="h-4 w-4" />
           <p>
-            آخر تحديث: {formatDate(new Date().toISOString())} — كل تعديل يُسجَّل في سجل التدقيق.
+            آخر تحديث: {prices.length ? formatDate(prices[0].recordedAt) : '—'} — كل تعديل يُسجَّل في سجل التدقيق.
           </p>
         </div>
       </motion.div>
@@ -965,6 +984,7 @@ export default function MaterialPricesPage({ userRole }: MaterialPricesPageProps
       {/* ============ MODAL ============ */}
       {canEdit && (
         <MaterialFormModal
+          key={formVersion}
           open={isModalOpen}
           editing={editingPrice}
           onClose={() => setIsModalOpen(false)}
@@ -1055,7 +1075,7 @@ function MaterialCard({
         <div className="mb-3 flex items-start justify-between gap-2">
           <div className="min-w-0">
             <h3 className="truncate text-sm font-extrabold text-[#2D1B0E]">{price.material}</h3>
-            <p className="mt-0.5 text-[10px] text-[#96754F]">{price.source}</p>
+            <p className="mt-0.5 text-[10px] text-[#96754F]">{price.source || 'غير محدد'}</p>
           </div>
           <span
             className={`grid h-8 w-8 shrink-0 place-items-center rounded-lg ${trend.bg} ${trend.text}`}
@@ -1166,7 +1186,7 @@ function MaterialTable({
                       {p.trend === 'stable' ? 'مستقر' : `${change > 0 ? '+' : ''}${change.toFixed(1)}%`}
                     </span>
                   </td>
-                  <td className="px-3 py-2.5 text-[10px] text-[#96754F]">{p.source}</td>
+                  <td className="px-3 py-2.5 text-[10px] text-[#96754F]">{p.source || 'غير محدد'}</td>
                   <td className="px-3 py-2.5 text-[10px] text-[#96754F]">{formatDate(p.effectiveDate)}</td>
                   {canEdit && (
                     <td className="px-3 py-2.5 text-center">

@@ -83,7 +83,7 @@ const menuGroups: MenuGroup[] = [
         path: '/material-prices',
         label: 'أسعار المواد',
         icon: Calculator,
-        roles: ['engineer', 'gov_employee'],
+        roles: ['engineer', 'gov_employee', 'admin'],
       },
       {
         path: '/priorities',

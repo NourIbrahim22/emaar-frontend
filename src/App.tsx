@@ -1,5 +1,6 @@
 import { lazy, Suspense } from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
+import ForgotPasswordPage from './features/auth/pages/ForgotPasswordPage';
 import LoginPage from './features/auth/pages/LoginPage';
 import RegisterPage from './features/auth/pages/RegisterPage';
 import DashboardPage from './features/dashboard/DashboardPage';
@@ -48,6 +49,7 @@ function App() {
       <Routes>
         <Route path="/" element={<Navigate to="/login" replace />} />
         <Route path="/login" element={<LoginPage />} />
+        <Route path="/forgot-password" element={<ForgotPasswordPage />} />
         <Route path="/register" element={<RegisterPage />} />
         <Route path="*" element={<Navigate to="/login" replace />} />
       </Routes>
@@ -225,7 +227,7 @@ function App() {
         path="/material-prices"
         element={
           <ProtectedRoute
-            allowedRoles={['engineer', 'gov_employee']}
+            allowedRoles={['engineer', 'gov_employee', 'admin']}
             currentUserRole={userRole}
           >
             <MaterialPricesPage userRole={userRole} />

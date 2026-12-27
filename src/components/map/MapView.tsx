@@ -1,4 +1,4 @@
-import { getRoads, type Dashboard } from '../../lib/api';
+import { getRoads, type Boundary, type Dashboard } from '../../lib/api';
 import type { MapBounds } from '../../lib/mapUpdates';
 import { geoSources } from '../../lib/mapData';
 import { useEffect, useRef, useState, useCallback } from 'react';
@@ -69,7 +69,9 @@ const DEFAULT_CENTER: [number, number] = [38.9968, 34.8021];
    Props
    ============================================================ */
 interface MapViewProps {
+  showThematicColors?: boolean;
   bounds?: MapBounds;
+  loadBoundaries?: () => Promise<Boundary[]>;
   distribution?: Dashboard['damage_distribution'];
   boundariesOnly?: boolean;
   filterPcode?: string;
@@ -81,7 +83,9 @@ interface MapViewProps {
    Main
    ============================================================ */
 export default function MapView({
+  showThematicColors = true,
   bounds,
+  loadBoundaries,
   filterPcode,
   filterLevel,
   interactive = true,
@@ -92,6 +96,17 @@ export default function MapView({
   const map = useRef<mapboxgl.Map | null>(null);
   const popupRef = useRef<mapboxgl.Popup | null>(null);
   const hoverPopupRef = useRef<mapboxgl.Popup | null>(null);
+
+  // The API supplies administrative metadata. Geometry stays in the local GeoJSON.
+  const boundaryNames = useRef(new Map<string, string>());
+  useEffect(() => {
+    if (!loadBoundaries) return;
+    let active = true;
+    loadBoundaries().then(rows => {
+      if (active) boundaryNames.current = new Map(rows.map(row => [row.p_code, row.governorate_district]));
+    }).catch(console.error);
+    return () => { active = false; };
+  }, [loadBoundaries]);
 
   const [styleVersion, setStyleVersion] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -125,7 +140,7 @@ export default function MapView({
         type: 'fill',
         source: 'subdistricts',
         paint: {
-          'fill-color': [
+          'fill-color': showThematicColors ? [
             'match',
             ['get', 'adm1_pcode'],
             'SY01', GOVERNORATE_COLORS.SY01,
@@ -143,7 +158,7 @@ export default function MapView({
             'SY13', GOVERNORATE_COLORS.SY13,
             'SY14', GOVERNORATE_COLORS.SY14,
             '#96754F',
-          ],
+          ] : 'transparent',
           'fill-opacity': [
             'case',
             ['boolean', ['feature-state', 'hover'], false],
@@ -187,11 +202,11 @@ export default function MapView({
       if (m.getSource(id)) continue;
       m.addSource(id, { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
       if (id === 'api-assets') {
-        m.addLayer({ id, source: id, type: 'fill', paint: {
+        m.addLayer({ id, source: id, type: 'fill', paint: showThematicColors ? {
           'fill-color': ['match', ['get', 'damage_level'], 'destroyed', DAMAGE_LEVELS[0].color,
             'major', DAMAGE_LEVELS[1].color, 'minor', DAMAGE_LEVELS[2].color, DAMAGE_LEVELS[3].color],
           'fill-opacity': 0.65,
-        } });
+        } : { 'fill-color': 'transparent', 'fill-outline-color': '#3E2A20' } });
       } else {
         m.addLayer({ id, source: id, type: 'circle', paint: {
           'circle-color': '#B5654A', 'circle-radius': 9, 'circle-opacity': 0.92,
@@ -200,6 +215,11 @@ export default function MapView({
       }
 
     }
+
+    const fallbackName = (code: string) => {
+      const name = boundaryNames.current.get(code);
+      return name?.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
+    };
 
     let hoveredId: string | number | null = null;
 
@@ -237,7 +257,7 @@ export default function MapView({
         .setHTML(
           `<div dir="rtl" style="font-family:Tajawal,sans-serif;padding:2px 4px;">
             <strong style="color:#2D1B0E;font-size:12px;">${
-              props?.adm3_name1 || props?.adm3_name || 'ناحية'
+              props?.adm3_name1 || props?.adm3_name || fallbackName(props?.adm3_pcode) || 'ناحية'
             }</strong>
           </div>`
         )
@@ -274,21 +294,21 @@ export default function MapView({
         .setHTML(
           `<div dir="rtl" style="font-family:Tajawal,sans-serif;padding:6px;">
             <h3 style="font-weight:700;margin:0 0 8px;color:#2D1B0E;font-size:14px;">
-              ${props?.adm3_name1 || props?.adm3_name || 'ناحية'}
+              ${props?.adm3_name1 || props?.adm3_name || fallbackName(props?.adm3_pcode) || 'ناحية'}
             </h3>
             <div style="display:flex;align-items:center;gap:6px;font-size:11px;color:#6B4A2E;margin:4px 0;">
               <span style="width:6px;height:6px;border-radius:50%;background:#B87333;"></span>
-              المنطقة: ${props?.adm2_name1 || props?.adm2_name || '—'}
+              المنطقة: ${props?.adm2_name1 || props?.adm2_name || fallbackName(props?.adm2_pcode) || '—'}
             </div>
             <div style="display:flex;align-items:center;gap:6px;font-size:11px;color:#6B4A2E;margin:4px 0;">
               <span style="width:6px;height:6px;border-radius:50%;background:#6B7A4A;"></span>
-              المحافظة: ${props?.adm1_name1 || props?.adm1_name || '—'}
+              المحافظة: ${props?.adm1_name1 || props?.adm1_name || fallbackName(props?.adm1_pcode) || '—'}
             </div>
           </div>`
         )
         .addTo(map.current);
     });
-  }, [interactive, boundariesOnly]);
+  }, [interactive, boundariesOnly, showThematicColors]);
 
   /* ============================================================
      Init map
@@ -369,7 +389,7 @@ export default function MapView({
       map.current = null;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [interactive, boundariesOnly]);
+  }, [interactive, boundariesOnly, showThematicColors]);
 
   // Refresh live sources without replacing the map or losing the selected base style.
   useEffect(() => {
@@ -394,7 +414,7 @@ export default function MapView({
   }, [bounds, styleVersion]);
 
   /* ============================================================
-     Filter
+     Optional filter for the project creation modal
      ============================================================ */
   useEffect(() => {
     const m = map.current;
@@ -586,51 +606,53 @@ export default function MapView({
         </button>
       </div>
 
-      <motion.div
-        layout
-        className="absolute bottom-3 right-3 z-10 w-[150px] overflow-hidden rounded-xl border border-[#E5D5BF] bg-white/95 shadow-md backdrop-blur"
-      >
-        <button
-          onClick={() => setLegendOpen((v) => !v)}
-          className="flex w-full items-center justify-between border-b border-[#E5D5BF] px-3 py-2 text-[10px] font-bold text-[#2D1B0E] transition hover:bg-[#FAF3E8]"
+      {showThematicColors && (
+        <motion.div
+          layout
+          className="absolute bottom-3 right-3 z-10 w-[150px] overflow-hidden rounded-xl border border-[#E5D5BF] bg-white/95 shadow-md backdrop-blur"
         >
-          <span className="flex items-center gap-1.5">
-            <Layers className="h-3 w-3 text-[#B87333]" />
-            مفتاح الخريطة
-          </span>
-          <ChevronDown
-            className={`h-3 w-3 text-[#96754F] transition-transform ${
-              legendOpen ? 'rotate-180' : ''
-            }`}
-          />
-        </button>
+          <button
+            onClick={() => setLegendOpen((v) => !v)}
+            className="flex w-full items-center justify-between border-b border-[#E5D5BF] px-3 py-2 text-[10px] font-bold text-[#2D1B0E] transition hover:bg-[#FAF3E8]"
+          >
+            <span className="flex items-center gap-1.5">
+              <Layers className="h-3 w-3 text-[#B87333]" />
+              مفتاح الخريطة
+            </span>
+            <ChevronDown
+              className={`h-3 w-3 text-[#96754F] transition-transform ${
+                legendOpen ? 'rotate-180' : ''
+              }`}
+            />
+          </button>
 
-        <AnimatePresence initial={false}>
-          {legendOpen && (
-            <motion.div
-              initial={{ height: 0, opacity: 0 }}
-              animate={{ height: 'auto', opacity: 1 }}
-              exit={{ height: 0, opacity: 0 }}
-              transition={{ duration: 0.2 }}
-              className="overflow-hidden"
-            >
-              <div className="space-y-1.5 p-2.5">
-                {DAMAGE_LEVELS.map((lvl) => (
-                  <div key={lvl.key} className="flex items-center gap-2">
-                    <span
-                      className="h-2.5 w-2.5 rounded-sm ring-1 ring-black/10"
-                      style={{ backgroundColor: lvl.color }}
-                    />
-                    <span className="text-[10px] font-medium text-[#6B4A2E]">
-                      {lvl.label}{distribution && ' · ' + distribution[lvl.key]}
-                    </span>
-                  </div>
-                ))}
-              </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
-      </motion.div>
+          <AnimatePresence initial={false}>
+            {legendOpen && (
+              <motion.div
+                initial={{ height: 0, opacity: 0 }}
+                animate={{ height: 'auto', opacity: 1 }}
+                exit={{ height: 0, opacity: 0 }}
+                transition={{ duration: 0.2 }}
+                className="overflow-hidden"
+              >
+                <div className="space-y-1.5 p-2.5">
+                  {DAMAGE_LEVELS.map((lvl) => (
+                    <div key={lvl.key} className="flex items-center gap-2">
+                      <span
+                        className="h-2.5 w-2.5 rounded-sm ring-1 ring-black/10"
+                        style={{ backgroundColor: lvl.color }}
+                      />
+                      <span className="text-[10px] font-medium text-[#6B4A2E]">
+                        {lvl.label}{distribution && ' · ' + distribution[lvl.key]}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </motion.div>
+      )}
 
       <div className="pointer-events-none absolute bottom-3 left-3 z-10 hidden items-center gap-1.5 rounded-md bg-white/85 px-2 py-1 text-[9px] font-medium text-[#96754F] shadow-sm backdrop-blur sm:flex">
         <Home className="h-2.5 w-2.5" />
