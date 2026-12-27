@@ -405,7 +405,7 @@ export function AuthLayout({ children }: { children: ReactNode }) {
 
   return (
     <MotionConfig reducedMotion="user">
-      <div dir="rtl" className="flex min-h-screen flex-col bg-[#F6EFE4] lg:flex-row">
+      <div dir="rtl" className="auth-page flex min-h-screen flex-col bg-[#F6EFE4] lg:flex-row">
         <section
           onMouseMove={handleMove}
           className="relative hidden overflow-hidden bg-[radial-gradient(ellipse_at_top,#5A3626,#2A1B14_55%,#170E0A)] lg:flex lg:w-[56%] lg:flex-col lg:items-center lg:justify-center lg:px-12 lg:py-10"
@@ -489,13 +489,13 @@ export function AuthLayout({ children }: { children: ReactNode }) {
               <p className="text-sm text-[#6B5B4A]">منصة تخطيط إعادة الإعمار الذكية</p>
             </header>
 
-            <div className="relative overflow-hidden rounded-3xl p-[2px] shadow-[0_30px_60px_-30px_rgba(62,42,32,0.5)]">
+            <div className="auth-frame relative overflow-hidden rounded-3xl p-[2px] shadow-[0_30px_60px_-30px_rgba(62,42,32,0.5)]">
               <motion.div
                 className="absolute -inset-1/2 bg-[conic-gradient(from_0deg,#E5D9CC_0deg,#E5D9CC_250deg,#D97706_320deg,#8A3B1E_345deg,#E5D9CC_360deg)]"
                 animate={{ rotate: 360 }}
                 transition={{ duration: 6, repeat: Infinity, ease: 'linear' }}
               />
-              <div className="relative rounded-[22px] bg-[#FFFBF5] p-6 sm:p-8">
+              <div className="auth-surface relative rounded-[22px] bg-[#FFFBF5] p-6 sm:p-8">
                 {children}
               </div>
             </div>

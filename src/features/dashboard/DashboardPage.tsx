@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom';
 import CountUpModule from 'react-countup';
 import { motion, useReducedMotion, useScroll, useTransform } from 'framer-motion';
 import type { Variants } from 'framer-motion';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useAuth } from '../../contexts/AuthContext';
 import {
   getDashboard, getFieldTasks, getMyFieldTasks, getHazards,
@@ -245,144 +245,6 @@ const itemVariants: Variants = {
 };
 
 /* ============================================================
-   Styles — مرفوعة إلى useMemo، ومتوافقة مع البني الخيالي
-   ============================================================ */
-const useDashboardStyles = () =>
-  useMemo(
-    () => `
-  .dashboard-premium {
-    font-family: 'Tajawal', sans-serif;
-  }
-
-  .dashboard-premium h1,
-  .dashboard-premium h2,
-  .dashboard-premium h3 {
-    font-family: 'Cairo', 'Tajawal', sans-serif;
-  }
-
-  /* ---- KPI Card ---- */
-  .kpi-card {
-    position: relative;
-    border-radius: 18px;
-    background: linear-gradient(145deg, #FFFFFF 0%, #FDF8F0 100%);
-    border: 1px solid #E5D5BF;
-    box-shadow: 0 4px 14px rgba(107, 58, 31, 0.06);
-    transition: transform 280ms cubic-bezier(0.4, 0, 0.2, 1),
-                box-shadow 280ms cubic-bezier(0.4, 0, 0.2, 1),
-                border-color 280ms;
-    overflow: hidden;
-  }
-
-  .kpi-card::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    border-radius: inherit;
-    padding: 1px;
-    background: linear-gradient(135deg, transparent 40%, rgba(232, 182, 122, 0.6), transparent 60%);
-    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-    -webkit-mask-composite: xor;
-            mask-composite: exclude;
-    opacity: 0;
-    transition: opacity 280ms;
-    pointer-events: none;
-  }
-
-  .kpi-card:hover {
-    transform: translateY(-6px);
-    box-shadow: 0 20px 48px rgba(107, 58, 31, 0.16),
-                0 0 32px rgba(232, 182, 122, 0.12);
-    border-color: #E8B67A;
-  }
-
-  .kpi-card:hover::before {
-    opacity: 1;
-  }
-
-  /* ---- Action Card ---- */
-  .action-card {
-    position: relative;
-    border-radius: 16px;
-    background: linear-gradient(135deg, #FFFFFF 0%, #FDF8F0 100%);
-    border: 1px solid #E5D5BF;
-    transition: all 280ms cubic-bezier(0.4, 0, 0.2, 1);
-    overflow: hidden;
-  }
-
-  .action-card::after {
-    content: '';
-    position: absolute;
-    bottom: 0;
-    left: 0;
-    right: 0;
-    height: 3px;
-    background: var(--action-gradient);
-    transform: scaleX(0);
-    transform-origin: right;
-    transition: transform 320ms cubic-bezier(0.4, 0, 0.2, 1);
-  }
-
-  .action-card:hover::after {
-    transform: scaleX(1);
-  }
-
-  .action-card[data-tone='amber'] { --action-gradient: linear-gradient(90deg, #8B4513, #D2691E); }
-  .action-card[data-tone='green'] { --action-gradient: linear-gradient(90deg, #6B7A4A, #8B6F47); }
-  .action-card[data-tone='blue']  { --action-gradient: linear-gradient(90deg, #4A6372, #6B8FA8); }
-  .action-card[data-tone='violet']{ --action-gradient: linear-gradient(90deg, #8B5A8B, #C4A77D); }
-
-  /* ---- Timeline ---- */
-  .dashboard-timeline::before {
-    content: '';
-    position: absolute;
-    top: 12px;
-    right: 15px;
-    bottom: 20px;
-    width: 1px;
-    background: linear-gradient(#E5D5BF 70%, transparent);
-  }
-
-  /* ---- Pulse ---- */
-  .dashboard-status-pulse {
-    animation: dashboard-pulse 1.8s ease-out infinite;
-  }
-
-  @keyframes dashboard-pulse {
-    0%, 100% { box-shadow: 0 0 0 0 rgba(100, 114, 70, 0.5); }
-    55%      { box-shadow: 0 0 0 7px rgba(100, 114, 70, 0); }
-  }
-
-  /* ---- Shimmer on hero ---- */
-  @keyframes hero-shimmer {
-    0%   { transform: translateX(-100%); }
-    100% { transform: translateX(100%); }
-  }
-
-  .hero-shimmer::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.4), transparent);
-    transform: translateX(-100%);
-    animation: hero-shimmer 4s ease-in-out infinite;
-    pointer-events: none;
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .dashboard-status-pulse,
-    .hero-shimmer::after {
-      animation: none;
-    }
-    .kpi-card,
-    .action-card {
-      transition: none;
-    }
-  }
-`,
-    []
-  );
-
-/* ============================================================
    Sub-components
    ============================================================ */
 function KpiCard({
@@ -475,7 +337,6 @@ export default function DashboardPage({ userRole }: DashboardPageProps) {
     tone: /hazard|revision|budget/.test(row.notification_type) ? 'amber'
       : /approved|completed/.test(row.notification_type) ? 'green' : 'blue',
   }));
-  const styles = useDashboardStyles();
 
   const heroRef = useRef<HTMLElement>(null);
   const { scrollYProgress } = useScroll({
@@ -487,7 +348,6 @@ export default function DashboardPage({ userRole }: DashboardPageProps) {
 
   return (
     <MainLayout userRole={userRole} onNotifications={setNotifications}>
-      <style>{styles}</style>
       <motion.div
         className="dashboard-premium space-y-6"
         initial={shouldReduceMotion ? false : 'hidden'}
@@ -499,7 +359,7 @@ export default function DashboardPage({ userRole }: DashboardPageProps) {
           ref={heroRef}
           variants={sectionVariants}
           style={shouldReduceMotion ? undefined : { y: heroY, opacity: heroOpacity }}
-          className="dashboard-hero hero-shimmer relative overflow-hidden rounded-2xl px-6 py-7 sm:px-9 sm:py-9"
+          className="dashboard-hero relative overflow-hidden rounded-2xl px-6 py-7 sm:px-9 sm:py-9"
         >
           {/* Decorative orbits */}
           <div className="pointer-events-none absolute -left-12 -top-24 h-72 w-72 rounded-full border border-[#E8B67A]/20 bg-[#E8B67A]/5" />

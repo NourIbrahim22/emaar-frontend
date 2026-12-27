@@ -299,11 +299,13 @@ function MaterialFormModal({
             <div className="max-h-[65vh] space-y-4 overflow-y-auto p-5">
               {/* Material */}
               <div>
-                <label className="mb-1.5 block text-xs font-bold text-[#2D1B0E]">
+                <label htmlFor="price-material" className="mb-1.5 block text-xs font-bold text-[#2D1B0E]">
                   اسم المادة <span className="text-red-500">*</span>
                 </label>
                 <input
                   type="text"
+                  id="price-material"
+                  aria-invalid={!!errors.material}
                   value={form.material}
                   onChange={(e) => update('material', e.target.value)}
                   placeholder="مثال: أسمنت"
@@ -324,8 +326,9 @@ function MaterialFormModal({
               {/* Unit + Price */}
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="mb-1.5 block text-xs font-bold text-[#2D1B0E]">الوحدة</label>
+                  <label htmlFor="price-unit" className="mb-1.5 block text-xs font-bold text-[#2D1B0E]">الوحدة</label>
                   <select
+                    id="price-unit"
                     value={form.unit}
                     onChange={(e) => update('unit', e.target.value)}
                     className="w-full rounded-lg border border-[#E5D5BF] bg-white px-3 py-2.5 text-sm focus:border-[#B87333] focus:outline-none focus:ring-2 focus:ring-[#B87333]/20"
@@ -336,7 +339,7 @@ function MaterialFormModal({
                   </select>
                 </div>
                 <div>
-                  <label className="mb-1.5 block text-xs font-bold text-[#2D1B0E]">
+                  <label htmlFor="price-price" className="mb-1.5 block text-xs font-bold text-[#2D1B0E]">
                     السعر ($) <span className="text-red-500">*</span>
                   </label>
                   <div className="relative">
@@ -344,6 +347,8 @@ function MaterialFormModal({
                     <input
                       type="number"
                       step="0.01"
+                      id="price-price"
+                      aria-invalid={!!errors.price}
                       value={form.price}
                       onChange={(e) => update('price', e.target.value)}
                       placeholder="85"
@@ -363,12 +368,13 @@ function MaterialFormModal({
               {/* Previous + Stock */}
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="mb-1.5 block text-xs font-bold text-[#2D1B0E]">
+                  <label htmlFor="price-previousPrice" className="mb-1.5 block text-xs font-bold text-[#2D1B0E]">
                     السعر السابق ($)
                   </label>
                   <input
                     type="number"
                     step="0.01"
+                    id="price-previousPrice"
                     value={form.previousPrice}
                     onChange={(e) => update('previousPrice', e.target.value)}
                     placeholder="80"
@@ -376,11 +382,13 @@ function MaterialFormModal({
                   />
                 </div>
                 <div>
-                  <label className="mb-1.5 block text-xs font-bold text-[#2D1B0E]">
+                  <label htmlFor="price-stock" className="mb-1.5 block text-xs font-bold text-[#2D1B0E]">
                     المخزون <span className="text-red-500">*</span>
                   </label>
                   <input
                     type="number"
+                    id="price-stock"
+                    aria-invalid={!!errors.stock}
                     value={form.stock}
                     onChange={(e) => update('stock', e.target.value)}
                     placeholder="1250"
@@ -398,9 +406,10 @@ function MaterialFormModal({
 
               {/* Source */}
               <div>
-                <label className="mb-1.5 block text-xs font-bold text-[#2D1B0E]">المصدر</label>
+                <label htmlFor="price-source" className="mb-1.5 block text-xs font-bold text-[#2D1B0E]">المصدر</label>
                 <input
                   type="text"
+                  id="price-source"
                   value={form.source}
                   onChange={(e) => update('source', e.target.value)}
                   placeholder="نشرة أسعار محلية"
@@ -410,11 +419,12 @@ function MaterialFormModal({
 
               {/* Date */}
               <div>
-                <label className="mb-1.5 block text-xs font-bold text-[#2D1B0E]">
+                <label htmlFor="price-effectiveDate" className="mb-1.5 block text-xs font-bold text-[#2D1B0E]">
                   تاريخ السريان
                 </label>
                 <input
                   type="date"
+                  id="price-effectiveDate"
                   value={form.effectiveDate}
                   onChange={(e) => update('effectiveDate', e.target.value)}
                   className="w-full rounded-lg border border-[#E5D5BF] bg-white px-3 py-2.5 text-sm focus:border-[#B87333] focus:outline-none focus:ring-2 focus:ring-[#B87333]/20"
@@ -771,6 +781,7 @@ export default function MaterialPricesPage({ userRole }: MaterialPricesPageProps
               <Search className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#96754F]" />
               <input
                 ref={searchRef}
+                aria-label="بحث باسم المادة أو المصدر"
                 type="text"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}

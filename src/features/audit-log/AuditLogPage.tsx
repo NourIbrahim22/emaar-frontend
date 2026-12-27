@@ -266,11 +266,11 @@ export default function AuditLogPage({ userRole }: AuditLogPageProps) {
                 }}
                 placeholder="ابحث بالمستخدم أو الإجراء أو العنصر..."
                 aria-label="ابحث في سجل التدقيق"
-                className="h-full w-full rounded-xl bg-transparent py-3 pe-11 ps-4 text-sm text-slate-800 outline-none placeholder:text-slate-400"
+                className="h-full w-full rounded-xl bg-transparent py-3 ps-11 pe-4 text-sm text-slate-800 outline-none placeholder:text-slate-400"
               />
             </motion.label>
 
-            <label className="relative flex min-h-12 min-w-56 items-center rounded-xl border border-slate-200 bg-slate-50 transition-all duration-200 hover:border-slate-300 focus-within:border-amber-400 focus-within:ring-4 focus-within:ring-amber-100">
+            <label className="relative flex min-h-12 min-w-0 sm:min-w-72 items-center rounded-xl border border-slate-200 bg-slate-50 transition-all duration-200 hover:border-slate-300 focus-within:border-amber-400 focus-within:ring-4 focus-within:ring-amber-100">
               <span className="pointer-events-none absolute right-3.5 flex items-center gap-2 text-slate-400">
                 <Filter className="h-4 w-4" />
                 <span className="text-xs font-semibold">تصفية حسب الإجراء</span>
@@ -282,7 +282,7 @@ export default function AuditLogPage({ userRole }: AuditLogPageProps) {
                   setVisibleCount(5);
                 }}
                 aria-label="تصفية حسب الإجراء"
-                className="h-12 w-full cursor-pointer appearance-none rounded-xl bg-transparent py-2 pe-40 ps-9 text-xs font-bold text-slate-700 outline-none"
+                className="h-12 w-full cursor-pointer appearance-none rounded-xl bg-transparent py-2 ps-40 pe-9 text-xs font-bold text-slate-700 outline-none"
               >
                 <option value="all">كل الإجراءات</option>
                 {actionFilters.map((action) => <option key={action} value={action}>{action}</option>)}

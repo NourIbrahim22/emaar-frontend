@@ -394,6 +394,7 @@ export default function ReportsPage({ userRole }: ReportsPageProps) {
               <Search className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#96754F]" />
               <input
                 ref={searchRef}
+                aria-label="بحث في التقارير"
                 type="text"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}

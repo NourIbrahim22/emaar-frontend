@@ -187,11 +187,15 @@ export default function RegisterForm() {
     <form onSubmit={handleSubmit} className="space-y-4" noValidate>
       {/* ============ Full name ============ */}
       <Field
+        id="register-fullName"
         label="الاسم الكامل"
         icon={User}
         error={touched.fullName ? errors.fullName : undefined}
       >
         <input
+          id="register-fullName"
+          aria-invalid={!!(touched.fullName && errors.fullName)}
+          aria-describedby={touched.fullName && errors.fullName ? "register-fullName-error" : undefined}
           ref={nameRef}
           type="text"
           value={formData.fullName}
@@ -206,11 +210,15 @@ export default function RegisterForm() {
 
       {/* ============ Email ============ */}
       <Field
+        id="register-email"
         label="البريد الإلكتروني"
         icon={Mail}
         error={touched.email ? errors.email : undefined}
       >
         <input
+          id="register-email"
+          aria-invalid={!!(touched.email && errors.email)}
+          aria-describedby={touched.email && errors.email ? "register-email-error" : undefined}
           type="email"
           value={formData.email}
           onChange={(e) => update('email', e.target.value)}
@@ -223,8 +231,9 @@ export default function RegisterForm() {
       </Field>
 
       {/* ============ Organization ============ */}
-      <Field label="الجهة / المؤسسة" icon={Building2} optional>
+      <Field id="register-organization" label="الجهة / المؤسسة" icon={Building2} optional>
         <input
+          id="register-organization"
           type="text"
           value={formData.organization}
           onChange={(e) => update('organization', e.target.value)}
@@ -292,12 +301,16 @@ export default function RegisterForm() {
 
       {/* ============ Password ============ */}
       <Field
+        id="register-password"
         label="كلمة المرور"
         icon={Lock}
         error={touched.password ? errors.password : undefined}
       >
         <div className="relative">
           <input
+            id="register-password"
+            aria-invalid={!!(touched.password && errors.password)}
+            aria-describedby={touched.password && errors.password ? "register-password-error" : undefined}
             type={showPassword ? 'text' : 'password'}
             value={formData.password}
             onChange={(e) => update('password', e.target.value)}
@@ -313,7 +326,6 @@ export default function RegisterForm() {
             onClick={() => setShowPassword((v) => !v)}
             className="absolute left-2 top-1/2 grid h-7 w-7 -translate-y-1/2 place-items-center rounded-md text-[#96754F] transition hover:bg-[#FAF3E8] hover:text-[#6B3A1F]"
             aria-label={showPassword ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور'}
-            tabIndex={-1}
           >
             {showPassword ? (
               <EyeOff className="h-4 w-4" />
@@ -381,6 +393,7 @@ export default function RegisterForm() {
 
       {/* ============ Confirm password ============ */}
       <Field
+        id="register-confirmPassword"
         label="تأكيد كلمة المرور"
         icon={Lock}
         error={touched.confirmPassword ? errors.confirmPassword : undefined}
@@ -393,6 +406,9 @@ export default function RegisterForm() {
       >
         <div className="relative">
           <input
+            id="register-confirmPassword"
+            aria-invalid={!!(touched.confirmPassword && errors.confirmPassword)}
+            aria-describedby={touched.confirmPassword && errors.confirmPassword ? "register-confirmPassword-error" : undefined}
             type={showConfirm ? 'text' : 'password'}
             value={formData.confirmPassword}
             onChange={(e) => update('confirmPassword', e.target.value)}
@@ -408,7 +424,6 @@ export default function RegisterForm() {
             onClick={() => setShowConfirm((v) => !v)}
             className="absolute left-2 top-1/2 grid h-7 w-7 -translate-y-1/2 place-items-center rounded-md text-[#96754F] transition hover:bg-[#FAF3E8] hover:text-[#6B3A1F]"
             aria-label={showConfirm ? 'إخفاء' : 'إظهار'}
-            tabIndex={-1}
           >
             {showConfirm ? (
               <EyeOff className="h-4 w-4" />
@@ -525,6 +540,7 @@ export default function RegisterForm() {
    Reusable Field wrapper
    ============================================================ */
 function Field({
+  id,
   label,
   icon: Icon,
   error,
@@ -532,6 +548,7 @@ function Field({
   optional,
   children,
 }: {
+  id: string;
   label: string;
   icon: typeof User;
   error?: string;
@@ -541,22 +558,24 @@ function Field({
 }) {
   return (
     <div>
-      <label className="mb-2 flex items-center justify-between text-sm font-medium text-[#2D1B0E]">
+      <label htmlFor={id} className="mb-2 flex items-center justify-between text-sm font-medium text-[#2D1B0E]">
         <span>{label}</span>
         {optional && (
           <span className="text-[10px] font-normal text-[#96754F]">اختياري</span>
         )}
       </label>
       <div className="relative">
-        <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-3">
+        <div className="pointer-events-none absolute inset-y-0 right-0 z-10 flex items-center pr-3">
           <Icon className="h-4 w-4 text-[#96754F]" />
         </div>
-        <div className="pr-9">{children}</div>
+        <div className="register-control">{children}</div>
       </div>
       <AnimatePresence mode="wait">
         {error && (
           <motion.p
             key="err"
+            id={id + "-error"}
+            aria-live="polite"
             initial={{ opacity: 0, y: -4 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -4 }}

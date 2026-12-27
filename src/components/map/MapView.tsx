@@ -517,7 +517,7 @@ export default function MapView({
      Render
      ============================================================ */
   return (
-    <div className="relative h-full w-full">
+    <div className="map-frame relative h-full w-full">
       <div
         ref={mapContainer}
         className="h-full w-full overflow-hidden rounded-xl"
@@ -531,7 +531,8 @@ export default function MapView({
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="pointer-events-none absolute inset-0 z-20 grid place-items-center rounded-xl bg-[#FAF3E8]/70 backdrop-blur-sm"
+            role="status"
+            className="map-loading pointer-events-none absolute inset-0 z-20 grid place-items-center rounded-xl bg-[#FAF3E8]/70 backdrop-blur-sm"
           >
             <div className="flex flex-col items-center gap-2">
               <Loader2 className="h-7 w-7 animate-spin text-[#B87333]" />
@@ -543,12 +544,13 @@ export default function MapView({
         )}
       </AnimatePresence>
 
-      <div className="absolute right-3 top-3 z-10 flex flex-col gap-1.5">
+      <div className="map-tools absolute right-3 top-3 z-10 flex flex-col gap-1.5">
         <div className="relative">
           <button
             onClick={() => setStyleOpen((v) => !v)}
             className="flex items-center gap-1.5 rounded-lg border border-[#E5D5BF] bg-white/95 px-2.5 py-1.5 text-[11px] font-medium text-[#2D1B0E] shadow-sm backdrop-blur transition hover:border-[#B87333] hover:bg-white"
             aria-label="تغيير نمط الخريطة"
+            aria-expanded={styleOpen}
           >
             <Palette className="h-3.5 w-3.5 text-[#B87333]" />
             <span className="hidden sm:inline">
@@ -609,9 +611,10 @@ export default function MapView({
       {showThematicColors && (
         <motion.div
           layout
-          className="absolute bottom-3 right-3 z-10 w-[150px] overflow-hidden rounded-xl border border-[#E5D5BF] bg-white/95 shadow-md backdrop-blur"
+          className="map-legend absolute bottom-3 right-3 z-10 w-[150px] overflow-hidden rounded-xl border border-[#E5D5BF] bg-white/95 shadow-md backdrop-blur"
         >
           <button
+            aria-expanded={legendOpen}
             onClick={() => setLegendOpen((v) => !v)}
             className="flex w-full items-center justify-between border-b border-[#E5D5BF] px-3 py-2 text-[10px] font-bold text-[#2D1B0E] transition hover:bg-[#FAF3E8]"
           >

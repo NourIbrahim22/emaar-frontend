@@ -165,7 +165,6 @@ export default function Topbar({ onOpenMobileMenu, onNotifications }: TopbarProp
     <>
       <header
         className="topbar sticky top-0 z-30 flex items-center justify-between gap-4 border-b border-white/10 px-4 py-3 sm:px-6"
-        style={{ backgroundColor: 'var(--emaar-sidebar)' }}
       >
         {/* ============ RIGHT: Mobile menu + Breadcrumb ============ */}
         <div className="flex min-w-0 items-center gap-3">
@@ -293,40 +292,41 @@ export default function Topbar({ onOpenMobileMenu, onNotifications }: TopbarProp
                   </div>
 
                   {/* List */}
-                  <div className="max-h-[340px] overflow-y-auto">
+                  <div className="notice-list max-h-[340px] overflow-y-auto">
                     {notifications.map((n) => {
                       const T = TONE_STYLES[n.tone];
                       const Icon = T.icon;
                       return (
-                        <div
+                        <button
+                          type="button"
                           key={n.id}
                           onClick={() => n.unread && read(n.id)}
                           className={`flex gap-3 border-b border-[#E5D5BF]/50 px-4 py-3 transition hover:bg-white/60 ${
                             n.unread ? 'bg-white/40' : ''
                           }`}
                         >
-                          <div
+                          <span
                             className={`grid h-9 w-9 shrink-0 place-items-center rounded-lg ${T.bg}`}
                           >
                             <Icon className="h-4 w-4" />
-                          </div>
-                          <div className="min-w-0 flex-1">
-                            <div className="flex items-start justify-between gap-2">
-                              <p className="truncate text-xs font-bold text-[#2D1B0E]">
+                          </span>
+                          <span className="min-w-0 flex-1">
+                            <span className="flex items-start justify-between gap-2">
+                              <span className="truncate text-xs font-bold text-[#2D1B0E]">
                                 {n.title}
-                              </p>
+                              </span>
                               {n.unread && (
                                 <span className="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-[#B87333]" />
                               )}
-                            </div>
-                            <p className="mt-0.5 truncate text-[11px] text-[#6B4A2E]">
+                            </span>
+                            <span className="block mt-0.5 truncate text-[11px] text-[#6B4A2E]">
                               {n.detail}
-                            </p>
-                            <p className="mt-1 text-[10px] text-[#96754F]">
+                            </span>
+                            <span className="block mt-1 text-[10px] text-[#96754F]">
                               {n.time}
-                            </p>
-                          </div>
-                        </div>
+                            </span>
+                          </span>
+                        </button>
                       );
                     })}
                   </div>
@@ -519,6 +519,7 @@ function CommandPalette({
             className="fixed left-1/2 top-[12vh] z-[90] w-[min(92vw,640px)] -translate-x-1/2 overflow-hidden rounded-2xl bg-[#FAF3E8] shadow-2xl ring-1 ring-[#E5D5BF]"
             role="dialog"
             aria-modal="true"
+            aria-label="بحث"
           >
             <GlobalSearch onNavigate={onClose} />
           </motion.div>

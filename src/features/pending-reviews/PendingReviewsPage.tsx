@@ -885,6 +885,7 @@ export default function PendingReviewsPage({ userRole }: PendingReviewsPageProps
           {/* Tabs */}
           <div
             role="tablist"
+            aria-label="نوع المراجعة"
             className="inline-flex w-full flex-wrap gap-1 rounded-xl border border-[#E5D5BF] bg-white p-1.5 shadow-sm"
           >
             {([
@@ -939,6 +940,7 @@ export default function PendingReviewsPage({ userRole }: PendingReviewsPageProps
                 <Search className="pointer-events-none absolute right-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#96754F]" />
                 <input
                   ref={searchRef}
+                  aria-label="بحث في المراجعات"
                   type="text"
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}

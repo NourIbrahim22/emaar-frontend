@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 220" fill="none">
+  <defs>
+    <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse"><path d="M32 0H0V32" stroke="#fff1d2" opacity=".12"/></pattern>
+    <pattern id="windows" width="14" height="18" patternUnits="userSpaceOnUse"><path d="M4 13V5H9V13" stroke="#ffdaaf" opacity=".7"/></pattern>
+    <pattern id="arches" width="25" height="50" patternUnits="userSpaceOnUse" y="158"><path d="M4 50V16Q4 6 12.5 2Q21 6 21 16V50M1 22H24" stroke="#ffdaaf"/></pattern>
+    <linearGradient id="fade"><stop stop-color="white"/><stop offset=".62" stop-color="white"/><stop offset="1" stop-color="white" stop-opacity="0"/></linearGradient>
+    <mask id="cut"><path fill="url(#fade)" d="M0 0H640V220H0z"/></mask>
+  </defs>
+  <g mask="url(#cut)" stroke="#ffdaaf" stroke-linejoin="round">
+    <path d="M0 0H640V220H0z" fill="url(#grid)" stroke="none"/>
+    <circle cx="296" cy="111" r="77" fill="#eea763" fill-opacity=".09" opacity=".52"/>
+    <circle cx="296" cy="111" r="86" stroke-dasharray="3 6" opacity=".55"/>
+    <path opacity=".36" d="M-5 156L46 133 75 140 151 100 238 138 342 99 366 106 451 70 495 88 551 60 642 111M-5 174L73 143 122 163 226 119 286 138 364 107 411 125 481 95 540 122 614 76"/>
+    <g opacity=".66">
+      <path d="M-2 196V114H41V94H93V173H132V72H188V153H216V116H244V199M135 82H184M160 71V26M159 31H45L146 7L185 31H159M147 8V30M50 32V65L48 71H52L50 65M178 31V40H191V31M158 19V72M148 32L158 46L148 59L158 71M148 72V32M-2 119H41V196M135 89H188"/>
+      <path d="M45 99H90V169H45zM136 92H185V151H136zM0 121H38V192H0z" fill="url(#windows)"/>
+      <path d="M388 203V110H430V158H454V76H501V128H537V100H564V148H615V206M465 76V61H488V76M448 82H508M459 88H496V157H459zM393 115H426V155H393z" fill="url(#windows)"/>
+    </g>
+    <g>
+      <path d="M-4 208H640M-4 217H640M0 196H72V161H103V139H170V155H225V144H350V151H403V133H449V162H484V139H533V182H590V208"/>
+      <path d="M226 144V137H349V144M235 137C236 106 259 99 287 79C315 99 338 106 339 137M287 79V61M284 69H290M247 137Q248 112 287 79Q326 112 327 137M267 137Q268 112 287 79Q306 112 307 137"/>
+      <path d="M360 151V91L354 84H380L374 91V151M358 84V60L367 29L376 60V84M355 60H379M367 29V19M364 80V65H370V80M365 95V143M370 95V143"/>
+      <path d="M75 158H350V208H75zM400 158H450V208H400zM500 158H625V208H500z" fill="url(#arches)"/>
+      <path d="M105 145H168M403 141H449M405 147H443M492 146H531M173 171V207M377 178H393V208M454 166H482V208" fill="url(#windows)"/>
+      <path d="M14 210V170M13 198C-4 196 8 164 14 150C19 162 33 196 13 198M61 207V173M60 193C46 192 53 162 61 147C67 160 78 193 60 193"/>
+    </g>
+  </g>
+</svg>

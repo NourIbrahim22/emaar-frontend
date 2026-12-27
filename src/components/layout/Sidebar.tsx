@@ -191,6 +191,7 @@ function NavItem({
           isActive ? 'sidebar-link-active' : 'sidebar-link-idle'
         }`
       }
+      aria-label={item.label}
       title={collapsed ? item.label : undefined}
     >
       {({ isActive }) => (
@@ -284,7 +285,7 @@ export default function Sidebar({
   return (
     <aside
       className={`emaar-sidebar fixed right-0 top-0 z-40 flex h-screen flex-col text-white transition-[width] duration-300 ${
-        collapsed ? 'w-[84px]' : 'w-[272px]'
+        collapsed ? 'sidebar-compact w-[84px]' : 'w-[272px]'
       }`}
     >
       {/* ========== Brand ========== */}

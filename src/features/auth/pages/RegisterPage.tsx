@@ -3,7 +3,7 @@ import RegisterForm from '../../../components/RegisterForm';
 
 export default function RegisterPage() {
   return (
-    <div className="min-h-screen flex">
+    <div className="auth-page min-h-screen flex">
       <div className="auth-visual relative hidden lg:flex lg:w-1/2 overflow-hidden items-center justify-center">
         <div className="relative z-10 text-center px-12">
           <h2 className="text-4xl font-bold text-[#3E2A20] mb-6">انضم إلى فريق إعادة الإعمار</h2>

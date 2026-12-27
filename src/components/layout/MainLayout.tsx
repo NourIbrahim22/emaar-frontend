@@ -164,7 +164,7 @@ export default function MainLayout({ children, userRole, onNotifications }: Main
         <Topbar onNotifications={onNotifications} onOpenMobileMenu={() => setMobileOpen(true)} />
         <main
           id="main-content"
-          className="emaar-content flex-1 !pt-[78px] max-lg:!pt-[68px]"
+          className="emaar-content flex-1"
           tabIndex={-1}
         >
           {children}
