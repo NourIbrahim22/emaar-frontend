@@ -210,7 +210,7 @@ export const approveScenario = (scenarioId: string, payload: {
 export const getEngineerPlans = () => request<{
   id: string; project_name: string; scenario_id: string; scenario_name: string;
   region_name: string; p_code: string; status: 'final_approved' | 'pending_analysis';
-  allocated_budget: string; created_at: string;
+  allocated_budget: string | null; created_at: string;
 }[]>('/api/costs/engineer-plans/');
 
 export const getNotifications = () => request<Notice[]>(assessments + 'notifications/');
@@ -239,22 +239,18 @@ export type AnalysisJob = {
   id: string; asset: string; created_at: string | null;
   status: 'pending' | 'running' | 'completed' | 'failed';
 };
-export type Estimate = {
-  items: { material: string; quantity: number; unit: string; unit_price: number; total: number }[];
-  total_cost: number; confidence: 'low' | 'medium' | 'high';
-};
 export type Assessment = {
   id: string; before_image_path: string; after_image_path: string;
   damage_level: DamageLevel | null; confidence: string | null; spatial_confidence: string | null;
   probabilities: Partial<Record<DamageLevel, number>> | null; verified: boolean;
   status: 'pending' | 'approved' | 'revision_requested' | 'field_verification';
-  engineer_notes: string; estimated_cost?: Estimate;
+  engineer_notes: string; estimated_cost?: { total_cost: number; currency?: string } | null;
 };
 export type ReviewAction = 'approve' | 'request-revision' | 'send-to-field' | 'reopen' | 'verify';
 // TODO: CRUD المشاريع (ReconstructionProject) لزميلتي؛ هذه القراءة فقط.
 export type ProjectReportStatus = 'pending_analysis' | 'final_approved' | 'revision_approved' | 'revision_rejected';
 export type EmployeeReport = {
-  id: string; project_name: string; allocated_budget: string; roi_score: number | null;
+  id: string; project_name: string; allocated_budget: string | null; roi_score: number | null;
   p_code: string | null; p_code_name: string | null; sector: string | null; status: ProjectReportStatus;
   damage_level: DamageLevel | null; confidence: number | string | null;
   project_details: string | null; model_version: string | null;
@@ -335,7 +331,6 @@ export function getPendingAssessments(params: PendingParams = {}) {
 
 export const getPendingAssessmentsCount = () => request<{ count: number }>(damage + 'pending/count/');
 export const getAssessment = (id: string) => request<Assessment>(damage + id + '/');
-export const getEstimate = (id: string) => request<Estimate>(damage + id + '/cost/');
 export const getFieldTeam = () => request<{ id: string; username: string }[]>(damage + 'field-team/');
 export const getAnalysisJobs = (asset?: string) => request<AnalysisJob[]>(
   jobs + '?job_type=damage_detection&' + (asset ? 'asset=' + encodeURIComponent(asset) : 'mine=true'));

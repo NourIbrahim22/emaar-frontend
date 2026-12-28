@@ -5,7 +5,7 @@ import { useSearchParams } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import { notifyMapUpdate } from '../../lib/mapUpdates';
 import { useAnalysis, download, jobLabels, reviewLabels, levelLabels } from './useAnalysis';
-import { CostCard, ReviewControls } from './AnalysisControls';
+import { ReviewControls } from './AnalysisControls';
 import type { DragEvent } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import {
@@ -421,7 +421,7 @@ export default function DamageAnalysisPage({ userRole }: DamageAnalysisPageProps
   const [inputMode, setInputMode] = useState<'upload' | 'import'>('upload');
   const [comparisonMode, setComparisonMode] = useState<ComparisonMode>('swipe');
   const analysis = useAnalysis();
-  const { assets, regions, assetId, job, processing, result, cost, busy,
+  const { assets, regions, assetId, job, processing, result, busy,
     before, after } = analysis;
   const { path: beforePath, image: beforeImage } = before;
   const { path: afterPath, image: afterImage } = after;
@@ -485,7 +485,7 @@ export default function DamageAnalysisPage({ userRole }: DamageAnalysisPageProps
     if (processing) void analysis.refreshStatus();
     else void analysis.run();
   };
-  const handleExport = () => download(new Blob([JSON.stringify({ ...result, job, estimated_cost: cost }, null, 2)],
+  const handleExport = () => download(new Blob([JSON.stringify({ ...result, job }, null, 2)],
     { type: 'application/json' }), 'emaar-analysis-' + assetId + '.json');
 
   const beforeUrl = beforeImage?.url ?? preview(beforePath);
@@ -1217,7 +1217,14 @@ export default function DamageAnalysisPage({ userRole }: DamageAnalysisPageProps
                       </div>
                     </Card>
 
-                    {cost && severity && <CostCard cost={cost} />}
+                    {!processing && result?.estimated_cost?.total_cost != null && (
+                      <Card className="!rounded-[22px] !border-[#E5D5BF] !p-5 shadow-sm sm:!p-6">
+                        <h2 className="text-base font-extrabold text-[#2D1B0E]">التكلفة التقديرية</h2>
+                        <p className="mt-2 text-2xl font-extrabold text-[#2D1B0E]">
+                          {result.estimated_cost.total_cost.toLocaleString('ar-SY')} {result.estimated_cost.currency}
+                        </p>
+                      </Card>
+                    )}
                     <ReviewControls key={assetId} analysis={analysis} />
                     {/* Actions */}
                     <div className="flex flex-col gap-3 sm:flex-row">

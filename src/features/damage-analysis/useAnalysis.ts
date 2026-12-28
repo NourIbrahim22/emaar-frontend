@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import {
   exportAssessments, getAdminBoundaries, getAnalysisJobs, getAssessment, getAssets,
-  getEstimate, getFieldTeam, getJob, reviewAssessment, runAnalysis, uploadSatelliteImage,
-  type AnalysisJob, type Assessment, type Estimate, type ReviewAction,
+  getFieldTeam, getJob, reviewAssessment, runAnalysis, uploadSatelliteImage,
+  type AnalysisJob, type Assessment, type ReviewAction,
 } from '../../lib/api';
 
 type AssetOption = { id: string; label: string; boundary: string };
@@ -11,7 +11,6 @@ export const reviewLabels = {
   pending: 'قيد المراجعة', approved: 'معتمد', revision_requested: 'مطلوب تعديل', field_verification: 'تحقق ميداني',
 };
 export const levelLabels = { intact: 'سليم', minor: 'طفيف', major: 'كبير', destroyed: 'مدمر' };
-export const confidenceLabels = { low: 'منخفضة', medium: 'متوسطة', high: 'مرتفعة' };
 
 export function download(blob: Blob, name: string) {
   const url = URL.createObjectURL(blob);
@@ -87,7 +86,6 @@ export function useAnalysis() {
   const afterPath = after.path;
   const [job, setJob] = useState<AnalysisJob>();
   const [result, setResult] = useState<Assessment>();
-  const [cost, setCost] = useState<Estimate>();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const processing = job?.status === 'pending' || job?.status === 'running';
@@ -123,7 +121,6 @@ export function useAnalysis() {
     setAssetId(id);
     setResult(undefined);
     setJob(undefined);
-    setCost(undefined);
     setError('');
     // Keep files picked before the first asset selection.
     const keepBefore = !assetId && id && before.image;
@@ -158,15 +155,6 @@ export function useAnalysis() {
     } finally { setBusy(false); }
   };
 
-  useEffect(() => {
-    if (!result || (processing && result.status !== 'approved')) return;
-    let active = true;
-    if (result.estimated_cost) setCost(result.estimated_cost);
-    getEstimate(result.id).then(value => { if (active) setCost(value); })
-      .catch(e => { if (active) setError(String(e)); });
-    return () => { active = false; };
-  }, [result, processing]);
-
   const run = async () => {
     if (busy || processing || !assetId || !beforePath.trim() || !afterPath.trim()) return;
     setBusy(true);
@@ -175,7 +163,6 @@ export function useAnalysis() {
       const next = await runAnalysis(assetId, beforePath.trim(), afterPath.trim());
       setJob(next);
       setHistory(rows => [next, ...rows]);
-      setCost(undefined);
       setResult(undefined);
       try {
         setResult(await getAssessment(assetId));
@@ -220,5 +207,5 @@ export function useAnalysis() {
     setAssetVersion(n => n + 1);
   };
 
-  return { assets, assetStatus, refreshAssets, regions, team, history, assetId, selectAsset, before, after, job, result, cost, busy, error, processing, run, refreshStatus, review, exportFile };
+  return { assets, assetStatus, refreshAssets, regions, team, history, assetId, selectAsset, before, after, job, result, busy, error, processing, run, refreshStatus, review, exportFile };
 }

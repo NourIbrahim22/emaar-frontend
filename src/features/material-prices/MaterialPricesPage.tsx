@@ -435,7 +435,7 @@ function MaterialFormModal({
               <div className="flex items-start gap-2 rounded-lg border border-[#6B7A4A]/25 bg-[#6B7A4A]/5 p-3">
                 <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#6B7A4A]" />
                 <p className="text-[11px] leading-5 text-[#6B4A2E]">
-                  التعديل سيُحدِّث حساب التكلفة التقديرية لكل المشاريع النشطة تلقائياً.
+                  سيتم حفظ السعر الجديد لهذه المادة.
                 </p>
               </div>
             </div>
@@ -689,7 +689,7 @@ export default function MaterialPricesPage({ userRole }: MaterialPricesPageProps
               <h1 className="text-2xl font-extrabold tracking-tight sm:text-3xl">أسعار المواد</h1>
               <p className="mt-2 max-w-xl text-sm text-white/75">
                 {canEdit
-                  ? 'حدّث أسعار المواد المحلية التي تُستخدم مباشرة في محرك التكاليف.'
+                  ? 'حدّث أسعار المواد المحلية وتابع سجل التعديلات.'
                   : 'عرض أسعار المواد المحلية — وضع القراءة فقط.'}
               </p>
             </div>
@@ -731,7 +731,7 @@ export default function MaterialPricesPage({ userRole }: MaterialPricesPageProps
           )}
           <p className="leading-5">
             {canEdit
-              ? 'الأسعار هنا تُستخدم في حساب التكلفة التقديرية (BOQ). كل تعديل يُسجَّل في سجل التدقيق.'
+              ? 'كل تعديل يُسجَّل في سجل التدقيق.'
               : 'أنت في وضع القراءة فقط. لتعديل الأسعار، يرجى التواصل مع المهندس المدني.'}
           </p>
         </motion.div>

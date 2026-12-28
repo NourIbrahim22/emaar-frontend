@@ -9,9 +9,6 @@ export interface Project {
   regionName: string;
   status: ProjectStatus;
   budget?: number;
-  expectedCost?: number;
-  lowCost?: number;
-  highCost?: number;
   verificationRate: number;
   roiGrade?: 'A' | 'B' | 'C';
   createdAt: string;

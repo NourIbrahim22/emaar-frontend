@@ -41,7 +41,7 @@ interface GovReport {
   id: string;
   projectName: string;
   location: string;
-  budget: number;
+  budget: number | null;
   sector: string;
   aiClass: DamageClass;
   confidence: number | null;
@@ -93,7 +93,7 @@ function damageClass(level: string | null): DamageClass {
 function employeeCard(row: EmployeeReport): GovReport {
   return {
     source: 'gov', id: row.id, projectName: row.project_name, location: row.p_code_name || 'غير محدد',
-    budget: Number(row.allocated_budget), sector: row.sector || 'غير محدد',
+    budget: row.allocated_budget == null ? null : Number(row.allocated_budget), sector: row.sector || 'غير محدد',
     aiClass: damageClass(row.damage_level), confidence: confidenceOf(row),
     status: row.status, projectDetails: row.project_details || '—',
     govDate: row.created_at || row.last_report_at || '', modelVersion: row.model_version || '',
@@ -203,7 +203,8 @@ const ACTION_DETAILS: Record<
 /* ============================================================
    Helpers
    ============================================================ */
-const formatBudget = (v: number) =>
+const formatBudget = (v: number | null) =>
+  v == null ? 'الميزانية غير محددة' :
   new Intl.NumberFormat('en-US', {
     style: 'currency',
     currency: 'USD',
@@ -662,7 +663,7 @@ function EngineerReports({ notices, plans }: ReturnType<typeof useEngineerReport
           {plans.data?.map(row => (
             <article key={row.id} className="rounded-xl border border-line p-3 text-xs leading-6 text-[#6B4A2E]">
               <strong>{row.project_name}</strong> · {row.region_name}
-              <p>{formatDateTime(row.created_at)} · {formatBudget(Number(row.allocated_budget))}</p>
+              <p>{formatDateTime(row.created_at)} · {formatBudget(row.allocated_budget == null ? null : Number(row.allocated_budget))}</p>
               <span className={`rounded-full px-2 py-1 font-bold ${reportStyles[row.status].bg} ${reportStyles[row.status].text}`}>{projectLabels[row.status]}</span>
             </article>
           ))}
@@ -785,8 +786,8 @@ export default function PendingReviewsPage({ userRole }: PendingReviewsPageProps
         break;
       case 'budget':
         sorted.sort((a, b) => {
-          const aB = a.source === 'gov' ? a.budget : 0;
-          const bB = b.source === 'gov' ? b.budget : 0;
+          const aB = a.source === 'gov' ? a.budget ?? -1 : 0;
+          const bB = b.source === 'gov' ? b.budget ?? -1 : 0;
           return bB - aB;
         });
         break;
