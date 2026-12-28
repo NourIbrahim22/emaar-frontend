@@ -241,7 +241,7 @@ export default function FieldTasksPage({ userRole }: FieldTasksPageProps) {
         {/* ============ HERO ============ */}
         <motion.header
           variants={itemVariants}
-          className="relative overflow-hidden rounded-2xl bg-gradient-to-l from-[#3D2317] via-[#2D1B0E] to-[#1A0F0A] p-6 text-white shadow-xl sm:p-8"
+          className="page-banner"
         >
           <div className="pointer-events-none absolute -left-12 -top-20 h-56 w-56 rounded-full bg-[#B87333]/25 blur-3xl" />
           <div className="pointer-events-none absolute -bottom-16 right-10 h-48 w-48 rounded-full bg-[#E8B67A]/15 blur-3xl" />

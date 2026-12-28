@@ -215,7 +215,7 @@ export default function KPIsSummaryPage({ userRole }: KPIsSummaryPageProps) {
         <motion.header
           initial={{ opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
-          className="rounded-2xl border border-[#E5D5BF] bg-gradient-to-l from-[#3D2317] via-[#2D1B0E] to-[#1A0F0A] px-6 py-7 text-white shadow-lg"
+          className="page-banner"
         >
           <div className="flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
             <div>

@@ -16,8 +16,8 @@ export default function MapPage({ userRole }: MapPageProps) {
   return (
     <MainLayout userRole={userRole}>
       <div className="map-page space-y-6">
-        <div>
-          <h1 className="text-3xl font-bold text-[#3E2A20]">الخريطة التفاعلية</h1>
+        <div className="page-banner">
+          <h1>الخريطة التفاعلية</h1>
           <p className="text-slate-500 mt-1">استعرض الأضرار حسب المحافظة والمنطقة والناحية</p>
         </div>
 

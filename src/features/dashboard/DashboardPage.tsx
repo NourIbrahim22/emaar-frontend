@@ -359,7 +359,7 @@ export default function DashboardPage({ userRole }: DashboardPageProps) {
           ref={heroRef}
           variants={sectionVariants}
           style={shouldReduceMotion ? undefined : { y: heroY, opacity: heroOpacity }}
-          className="dashboard-hero relative overflow-hidden rounded-2xl px-6 py-7 sm:px-9 sm:py-9"
+          className="page-banner dashboard-hero"
         >
           {/* Decorative orbits */}
           <div className="pointer-events-none absolute -left-12 -top-24 h-72 w-72 rounded-full border border-[#E8B67A]/20 bg-[#E8B67A]/5" />

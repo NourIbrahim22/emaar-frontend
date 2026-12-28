@@ -395,7 +395,7 @@ export default function ProjectDetailsPage({ userRole }: ProjectDetailsPageProps
             <span className="font-bold text-[#2D1B0E]">{project.id}</span>
           </nav>
 
-          <div className="relative overflow-hidden rounded-2xl bg-gradient-to-l from-[#3D2317] via-[#2D1B0E] to-[#1A0F0A] p-5 text-white shadow-xl sm:p-6">
+          <div className="page-banner">
             <div className="pointer-events-none absolute -left-10 -top-20 h-48 w-48 rounded-full bg-[#B87333]/20 blur-3xl" />
             <div className="relative flex flex-wrap items-start justify-between gap-4">
               <div className="min-w-0 flex-1">

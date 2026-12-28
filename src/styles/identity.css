@@ -1,8 +1,8 @@
 /* Account screens */
 .auth-page, .auth-form-panel {
-  background: radial-gradient(ellipse at 12% 0%, #f5e4d1, transparent 60%), var(--color-canvas);
+  background: radial-gradient(ellipse at 12% 0%, #f4e2cf, transparent 60%), var(--color-canvas);
 }
-.auth-page > section, .auth-visual { background: radial-gradient(ellipse at 50% 40%, #674330, #39251c 65%, #291d18); }
+.auth-page > section, .auth-visual { background: var(--masthead); }
 .auth-visual { position: sticky; top: 0; height: 100dvh; }
 .auth-visual::before, .auth-visual::after {
   content: '';
@@ -13,7 +13,7 @@
 .auth-visual::before { background: url('../assets/syria-map.svg') center / 90% auto no-repeat; filter: brightness(0) invert(1); opacity: .09; }
 .auth-visual::after { background: var(--city) left bottom / 130% auto no-repeat; opacity: .48; }
 .auth-visual h2 { color: #fffbf6; line-height: 1.65; }
-.auth-visual p { color: #f2ddca; }
+.auth-visual p { color: #f6e5d6; }
 .auth-visual p:last-child { color: var(--copper-light); font-size: .9rem; }
 .auth-page main { min-width: 0; }
 .auth-page main > .pointer-events-none { opacity: .18; }
@@ -37,7 +37,7 @@
   background: var(--brand-fill);
   font-size: 1rem;
   font-weight: 700;
-  box-shadow: 0 4px 10px #76391a1c;
+  box-shadow: 0 4px 10px #70381f1c;
   border-radius: var(--radius-lg);
   min-height: 48px;
   color: white;
@@ -48,9 +48,21 @@
 .auth-page label:has(input[type=radio]) > span.flex { border-width: 1px; }
 .auth-page label:has(input[type=radio]:checked) > span.flex > span.absolute { background: var(--brand-fill); box-shadow: var(--shadow-sm); }
 .auth-page label:has(input[type=radio]:not(:checked)):hover > span.flex { background: var(--surface-tint); border-color: var(--color-brand); }
-.auth-page .auth-frame { padding: 1px; border-radius: 22px; box-shadow: var(--shadow-lg); }
-.auth-page .auth-frame > .absolute { opacity: .35; }
-.auth-page .auth-frame .auth-surface { box-shadow: none; }
+.demo-accounts { min-width: 0; }
+.demo-accounts legend { display: flex; align-items: center; gap: .75rem; }
+.demo-accounts legend::before, .demo-accounts legend::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--color-line);
+}
+@media (width >= 64rem) and (height < 800px) {
+  .auth-page main { padding-block: 14px; }
+  .auth-page .auth-surface { padding-block: 18px; }
+  .auth-page main header { margin-bottom: 10px; }
+  .auth-page main h1 { font-size: 2rem; }
+  .auth-page section svg[viewBox="0 0 400 340"] { max-height: 34vh; }
+}
 .auth-page .auth-form-panel { padding: clamp(16px, 3vw, 32px); }
 .auth-page .auth-form-panel > .max-w-md { max-width: 32rem; padding-block: 12px; }
 @media (width < 40rem) {
@@ -67,8 +79,7 @@
 }
 
 /* Mapbox controls, popup and in-map states. Never change GeoJSON paint. */
-.map-page > .map-frame { height: clamp(420px, calc(100dvh - 232px), 880px); }
-.map-page h1 + p { color: var(--color-muted); font-size: .95rem; }
+.map-page > .map-frame { height: clamp(420px, calc(100dvh - 284px), 880px); }
 .map-frame { border-radius: var(--radius-xl); box-shadow: var(--panel-shadow); }
 .map-frame .mapboxgl-map { border-radius: inherit; outline: 1px solid var(--color-line); }
 .map-frame .mapboxgl-ctrl-group,
@@ -93,10 +104,10 @@
 .map-frame .emaar-map-popup h3 { padding-left: 24px; }
 .map-frame .map-loading > div { background: white; border-radius: var(--radius-xl); box-shadow: var(--shadow-md); padding: 16px 22px; }
 @media (width < 40rem) {
-  .map-page > .map-frame { height: max(410px, calc(100dvh - 196px)); }
+  .map-page > .map-frame { height: max(410px, calc(100dvh - 238px)); }
 }
 .auth-page .register-control input { padding-right: 40px; }
 .auth-page .register-control [aria-invalid=true] { border-color: var(--color-negative); }
-.auth-page section svg[viewBox="0 0 400 340"] { max-height: 46vh; }
+.auth-page section svg[viewBox="0 0 400 340"] { max-height: 39vh; }
 .auth-page section ul li { padding: 12px; }
 .auth-page .auth-form-card [aria-pressed=true] { background: var(--color-brand-soft); box-shadow: inset 0 0 0 1px var(--color-brand); border-color: var(--color-brand); }

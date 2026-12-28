@@ -5,7 +5,7 @@ label:has(> input.sr-only:focus-visible) {
   outline-offset: 3px;
   box-shadow: 0 0 0 2px var(--color-paper);
 }
-:is(.emaar-sidebar, .emaar-content header.bg-gradient-to-l) :focus-visible { --focus-ring: var(--copper-light); box-shadow: none; }
+:is(.emaar-sidebar, .emaar-content .page-banner) :focus-visible { --focus-ring: var(--copper-light); box-shadow: none; }
 :where(button,a,select,input,textarea,[role=button]) {
   transition: background-color var(--ease-ui), border-color var(--ease-ui), box-shadow var(--ease-ui), color var(--ease-ui);
 }
@@ -43,7 +43,7 @@ button:disabled:has(.animate-spin), [aria-busy=true] { cursor: progress; }
 :where(.emaar-content,.auth-page,dialog) :is(input,textarea,select):is(.border,.border-2):not([class*="border-red"],[class*="border-rose"],[aria-invalid=true]) {
   border-color: var(--control-line);
 }
-:where(input,textarea)::placeholder { color: #796e63; opacity: 1; }
+:where(input,textarea)::placeholder { color: #78695e; opacity: 1; }
 input:is([type=checkbox],[type=radio]) { accent-color: var(--color-brand); }
 :where(.auth-page,.emaar-content,dialog) :is(input,textarea,select):disabled { background-color: var(--color-canvas); }
 :where(.auth-page,.emaar-content,dialog) :is(input,textarea,select):focus:not([type=checkbox],[type=radio]) {

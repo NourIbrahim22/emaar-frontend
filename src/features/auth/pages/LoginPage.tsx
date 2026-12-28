@@ -1,13 +1,10 @@
-import { useEffect, useState, type FormEvent, type MouseEvent, type ReactNode } from 'react';
+import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   AnimatePresence,
   MotionConfig,
   motion,
-  useMotionTemplate,
-  useMotionValue,
   useReducedMotion,
-  useSpring,
 } from 'framer-motion';
 import {
   Mail,
@@ -26,7 +23,7 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import { useAuth } from '../../../contexts/AuthContext';
-import type { UserRole } from '../../../types/user.types';
+import { baseURL } from '../../../lib/api';
 import syriaMap from '../../../assets/syria-map.svg';
 
 /* ===== مشهد الإعمار ===== */
@@ -99,7 +96,7 @@ function ReconstructionScene() {
 
         <path
           d={face([point(0, 0), point(GRID, 0), point(GRID, GRID), point(0, GRID)])}
-          fill="#3A261C"
+          fill="#402c21"
           stroke="#D97706"
           strokeOpacity="0.5"
         />
@@ -127,9 +124,9 @@ function ReconstructionScene() {
           const accent = (gx + gy) % 3 === 0;
           const colors = rebuilt
             ? accent
-              ? ['#9C4524', '#C2622F', '#EE9A55']
-              : ['#A98B68', '#D2B48C', '#F1E0C3']
-            : ['#4B3A30', '#5E4A3D', '#7A6353'];
+              ? ['#9c4a29', '#c47542', '#f2b173']
+              : ['#a58768', '#d1ae88', '#f6dfc3']
+            : ['#513a2d', '#70503d', '#94735b'];
 
           return (
             <g key={`${gx}-${gy}`}>
@@ -139,7 +136,7 @@ function ReconstructionScene() {
                   initial={false}
                   animate={{ d: now[side], fill: colors[i] }}
                   transition={{ d: transition, fill: { duration: 0.5, delay } }}
-                  stroke="#2A1B14"
+                  stroke="#2c1c15"
                   strokeWidth="0.6"
                 />
               ))}
@@ -195,6 +192,13 @@ function ReconstructionScene() {
 }
 
 /* ===== نموذج الدخول ===== */
+const localHosts = ['localhost', '127.0.0.1', '[::1]'];
+const demoPassword = import.meta.env.DEV &&
+  localHosts.includes(window.location.hostname) &&
+  localHosts.includes(new URL(baseURL, window.location.origin).hostname)
+  ? import.meta.env.VITE_DEMO_PASSWORD
+  : undefined;
+
 const ROLES = [
   { value: 'engineer', label: 'مهندس مدني', short: 'مهندس', Icon: HardHat },
   { value: 'gov_employee', label: 'موظف حكومي', short: 'حكومي', Icon: Landmark },
@@ -209,15 +213,15 @@ const item = {
 };
 
 export const inputClass =
-  'peer block w-full rounded-xl border-2 border-[#E5D9CC] bg-white/70 py-3.5 pr-12 pl-12 text-right text-[#3E2A20] placeholder-[#B8A596] outline-none transition focus:border-[#C2622F] focus:bg-white focus:shadow-[0_8px_24px_-10px_rgba(194,98,47,0.45)]';
+  'peer block w-full rounded-xl border-2 border-[#d8c9bb] bg-white/70 py-3 pr-12 pl-12 text-right text-[#36271f] placeholder-[#78695e] outline-none transition focus:border-brand focus:bg-white focus:shadow-[0_8px_24px_-10px_rgba(150,80,45,0.45)]';
 
 export function Field({ label, icon, children }: { label: string; icon: ReactNode; children: ReactNode }) {
   return (
     <motion.label variants={item} className="block">
-      <span className="mb-2 block text-sm font-bold text-[#3E2A20]">{label}</span>
+      <span className="mb-2 block text-sm font-bold text-[#36271f]">{label}</span>
       <span className="relative block">
         {children}
-        <span className="pointer-events-none absolute inset-y-0 right-4 flex items-center text-[#A89080] transition peer-focus:text-[#C2622F]">
+        <span className="pointer-events-none absolute inset-y-0 right-4 flex items-center text-[#886c58] transition peer-focus:text-brand">
           {icon}
         </span>
       </span>
@@ -231,7 +235,6 @@ function LoginForm() {
   const [showPassword, setShowPassword] = useState(false);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [role, setRole] = useState<UserRole>('engineer');
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
@@ -240,17 +243,21 @@ function LoginForm() {
     }
   }, [userRole, navigate]);
 
-  const handleSubmit = async (e: FormEvent) => {
-    e.preventDefault();
+  const signIn = async (username: string, pass: string) => {
     if (loading) return;
     setLoading(true);
     try {
-      await login(email.trim(), password);
+      await login(username, pass);
     } catch (error) {
       window.alert(String(error));
     } finally {
       setLoading(false);
     }
+  };
+
+  const handleSubmit = (e: FormEvent) => {
+    e.preventDefault();
+    void signIn(email.trim(), password);
   };
 
   return (
@@ -259,7 +266,7 @@ function LoginForm() {
       initial="hidden"
       animate="show"
       transition={{ staggerChildren: 0.09, delayChildren: 0.25 }}
-      className="space-y-5"
+      className="space-y-4"
     >
       <Field label="البريد الإلكتروني" icon={<Mail className="h-5 w-5" />}>
         <input
@@ -291,58 +298,18 @@ function LoginForm() {
           type="button"
           onClick={() => setShowPassword((v) => !v)}
           aria-label={showPassword ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور'}
-          className="absolute bottom-0 left-0 flex h-[3.25rem] items-center px-4 text-[#A89080] hover:text-[#C2622F]"
+          className="absolute bottom-0 left-0 flex h-12 items-center px-4 text-[#886c58] hover:text-brand"
         >
           {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
         </button>
       </div>
 
-      <motion.fieldset variants={item}>
-        <legend className="mb-2 text-sm font-bold text-[#3E2A20]">الدور الوظيفي (للتجربة)</legend>
-        <div className="grid grid-cols-5 gap-2">
-          {ROLES.map(({ value, label, short, Icon }) => {
-            const active = role === value;
-            return (
-              <label key={value} title={label} className="relative cursor-pointer">
-                <input
-                  type="radio"
-                  name="role"
-                  value={value}
-                  aria-label={label}
-                  checked={active}
-                  onChange={() => setRole(value as UserRole)}
-                  className="peer sr-only"
-                />
-                <motion.span
-                  whileHover={{ y: -4 }}
-                  whileTap={{ scale: 0.93 }}
-                  className="relative flex flex-col items-center gap-1.5 rounded-xl border-2 border-[#E5D9CC] bg-white/60 py-3"
-                >
-                  {active && (
-                    <motion.span
-                      layoutId="role-highlight"
-                      className="absolute -inset-0.5 rounded-xl bg-gradient-to-br from-[#C2622F] to-[#8A3B1E] shadow-lg"
-                      transition={{ type: 'spring', stiffness: 350, damping: 28 }}
-                    />
-                  )}
-                  <Icon className={`relative h-5 w-5 ${active ? 'text-white' : 'text-[#8A7261]'}`} />
-                  <span className={`relative text-[11px] font-bold ${active ? 'text-white' : 'text-[#6B5B4A]'}`}>
-                    {short}
-                  </span>
-                </motion.span>
-                <span className="pointer-events-none absolute -inset-1 rounded-2xl peer-focus-visible:ring-2 peer-focus-visible:ring-[#3E2A20]" />
-              </label>
-            );
-          })}
-        </div>
-      </motion.fieldset>
-
       <motion.div variants={item} className="flex items-center justify-between text-sm">
-        <label className="flex cursor-pointer items-center gap-2 text-[#6B5B4A]">
-          <input type="checkbox" className="h-4 w-4 accent-[#C2622F]" />
+        <label className="flex cursor-pointer items-center gap-2 text-[#705e52]">
+          <input type="checkbox" className="h-4 w-4 accent-[#c47542]" />
           تذكرني
         </label>
-        <Link to="/forgot-password" className="font-bold text-[#C2622F] hover:text-[#8A3B1E]">
+        <Link to="/forgot-password" className="font-bold text-brand hover:text-[#70381f]">
           نسيت كلمة المرور؟
         </Link>
       </motion.div>
@@ -353,9 +320,8 @@ function LoginForm() {
           disabled={loading}
           whileHover={{ scale: 1.02 }}
           whileTap={{ scale: 0.97 }}
-          className="group relative flex w-full items-center justify-center overflow-hidden rounded-xl bg-gradient-to-l from-[#D97706] via-[#C2622F] to-[#8A3B1E] py-4 font-bold text-white shadow-[0_14px_30px_-12px_rgba(154,69,36,0.8)] focus-visible:ring-2 focus-visible:ring-[#3E2A20] focus-visible:ring-offset-2 disabled:cursor-wait"
+          className="flex w-full items-center justify-center"
         >
-          <span className="absolute inset-y-0 -left-1/3 w-1/4 -skew-x-12 bg-white/25 blur-md transition-all duration-700 group-hover:left-[120%]" />
           <AnimatePresence mode="wait" initial={false}>
             <motion.span
               key={loading ? 'loading' : 'idle'}
@@ -379,6 +345,30 @@ function LoginForm() {
           </AnimatePresence>
         </motion.button>
       </motion.div>
+
+      {demoPassword && (
+        <motion.fieldset className="demo-accounts" variants={item} disabled={loading}>
+          <legend className="mb-3 w-full text-center text-sm font-bold text-muted">دخول سريع بحساب تجريبي</legend>
+          <div className="grid grid-cols-5 gap-2">
+            {ROLES.map(({ value, label, short, Icon }) => (
+              <motion.button
+                key={value}
+                type="button"
+                title={label}
+                aria-label={`دخول تجريبي بدور ${label}`}
+                onClick={() => void signIn(`demo_${value}`, demoPassword)}
+                whileHover={{ y: -3 }}
+                whileTap={{ scale: 0.95 }}
+                className="flex flex-col items-center gap-1 rounded-xl border border-line bg-canvas py-2.5 text-brand-deep hover:border-brand hover:bg-brand-soft"
+              >
+                <Icon className="h-5 w-5" />
+                <span className="text-xs font-bold">{short}</span>
+              </motion.button>
+            ))}
+          </div>
+        </motion.fieldset>
+      )}
+
     </motion.form>
   );
 }
@@ -393,22 +383,11 @@ const FEATURES = [
 const HEADLINE = [['من', 'صورة', 'فضائية...'], ['إلى', 'خطة', 'إعمار']];
 
 export function AuthLayout({ children }: { children: ReactNode }) {
-  const x = useSpring(useMotionValue(300), { stiffness: 60, damping: 20 });
-  const y = useSpring(useMotionValue(300), { stiffness: 60, damping: 20 });
-  const glow = useMotionTemplate`radial-gradient(420px circle at ${x}px ${y}px, rgba(232,145,70,0.22), transparent 70%)`;
-
-  const handleMove = (e: MouseEvent<HTMLElement>) => {
-    const box = e.currentTarget.getBoundingClientRect();
-    x.set(e.clientX - box.left);
-    y.set(e.clientY - box.top);
-  };
-
   return (
     <MotionConfig reducedMotion="user">
-      <div dir="rtl" className="auth-page flex min-h-screen flex-col bg-[#F6EFE4] lg:flex-row">
+      <div dir="rtl" className="auth-page flex min-h-screen flex-col bg-canvas lg:flex-row">
         <section
-          onMouseMove={handleMove}
-          className="relative hidden overflow-hidden bg-[radial-gradient(ellipse_at_top,#5A3626,#2A1B14_55%,#170E0A)] lg:flex lg:w-[56%] lg:flex-col lg:items-center lg:justify-center lg:px-12 lg:py-10"
+          className="relative hidden overflow-hidden lg:flex lg:w-[52%] lg:flex-col lg:items-center lg:justify-center lg:px-12 lg:py-7"
         >
           <motion.img
             src={syriaMap}
@@ -418,7 +397,6 @@ export function AuthLayout({ children }: { children: ReactNode }) {
             transition={{ duration: 18, repeat: Infinity, ease: 'easeInOut' }}
           />
           <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(rgba(232,213,183,0.06)_1px,transparent_1px),linear-gradient(90deg,rgba(232,213,183,0.06)_1px,transparent_1px)] bg-[size:48px_48px]" />
-          <motion.div className="pointer-events-none absolute inset-0" style={{ background: glow }} />
 
           <div className="relative z-10 w-full max-w-2xl text-center">
             <h2 className="text-4xl font-black leading-[1.35] text-[#F6EFE4] xl:text-5xl">
@@ -430,7 +408,7 @@ export function AuthLayout({ children }: { children: ReactNode }) {
                       initial={{ opacity: 0, y: 30, filter: 'blur(10px)' }}
                       animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
                       transition={{ duration: 0.7, delay: 0.2 + (i * 3 + j) * 0.14 }}
-                      className={`mx-1.5 inline-block ${i === 1 ? 'text-[#F2A65A]' : ''}`}
+                      className={`mx-1.5 inline-block ${i === 1 ? 'text-[#ffd29c]' : ''}`}
                     >
                       {word}
                     </motion.span>
@@ -438,7 +416,7 @@ export function AuthLayout({ children }: { children: ReactNode }) {
                 </span>
               ))}
             </h2>
-            <p className="mx-auto mt-3 max-w-md leading-relaxed text-[#CDBBA7]">
+            <p className="mx-auto mt-3 max-w-md leading-relaxed text-[#f6e5d6]">
               منصة ذكية تدمج الذكاء الاصطناعي والبيانات المكانية لتحويل تقييم الأضرار إلى قرارات قابلة للتنفيذ
             </p>
 
@@ -456,7 +434,7 @@ export function AuthLayout({ children }: { children: ReactNode }) {
                   whileHover={{ y: -6 }}
                   className="flex flex-col items-center gap-2 rounded-2xl border border-white/10 bg-white/5 p-4 text-sm text-[#E8D5B7] backdrop-blur"
                 >
-                  <Icon className="h-6 w-6 text-[#F2A65A]" />
+                  <Icon className="h-6 w-6 text-[#ffd29c]" />
                   {text}
                 </motion.li>
               ))}
@@ -464,43 +442,23 @@ export function AuthLayout({ children }: { children: ReactNode }) {
           </div>
         </section>
 
-        <main className="relative flex flex-1 items-center justify-center overflow-hidden p-6 sm:p-10">
-          <motion.div
-            className="pointer-events-none absolute -left-32 -top-32 h-96 w-96 rounded-full bg-[#D97706]/20 blur-3xl"
-            animate={{ x: [0, 60, 0], y: [0, 40, 0] }}
-            transition={{ duration: 12, repeat: Infinity, ease: 'easeInOut' }}
-          />
-          <motion.div
-            className="pointer-events-none absolute -bottom-32 -right-24 h-96 w-96 rounded-full bg-[#7A8B5A]/20 blur-3xl"
-            animate={{ x: [0, -50, 0], y: [0, -40, 0] }}
-            transition={{ duration: 14, repeat: Infinity, ease: 'easeInOut' }}
-          />
-
+        <main className="relative flex flex-1 items-center justify-center overflow-hidden px-6 py-6 sm:px-10">
           <motion.div
             initial={{ opacity: 0, y: 40, scale: 0.96 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             transition={{ type: 'spring', stiffness: 90, damping: 15 }}
             className="relative w-full max-w-md"
           >
-            <header className="mb-6 text-center">
-              <h1 className="bg-gradient-to-l from-[#D97706] to-[#8A3B1E] bg-clip-text pb-2 text-5xl font-black text-transparent">
+            <header className="mb-4 text-center">
+              <h1>
                 إعمار
               </h1>
-              <p className="text-sm text-[#6B5B4A]">منصة تخطيط إعادة الإعمار الذكية</p>
+              <p className="text-sm text-[#705e52]">منصة تخطيط إعادة الإعمار الذكية</p>
             </header>
 
-            <div className="auth-frame relative overflow-hidden rounded-3xl p-[2px] shadow-[0_30px_60px_-30px_rgba(62,42,32,0.5)]">
-              <motion.div
-                className="absolute -inset-1/2 bg-[conic-gradient(from_0deg,#E5D9CC_0deg,#E5D9CC_250deg,#D97706_320deg,#8A3B1E_345deg,#E5D9CC_360deg)]"
-                animate={{ rotate: 360 }}
-                transition={{ duration: 6, repeat: Infinity, ease: 'linear' }}
-              />
-              <div className="auth-surface relative rounded-[22px] bg-[#FFFBF5] p-6 sm:p-8">
-                {children}
-              </div>
-            </div>
+            <div className="auth-surface">{children}</div>
 
-            <p className="mt-6 text-center text-xs text-[#8A7261]">
+            <p className="mt-4 text-center text-xs text-[#705e52]">
               جامعة الشام الخاصة — كلية الهندسة المعلوماتية
             </p>
           </motion.div>
@@ -512,12 +470,12 @@ export function AuthLayout({ children }: { children: ReactNode }) {
 export default function LoginPage() {
   return (
     <AuthLayout>
-      <h2 className="text-2xl font-bold text-[#3E2A20]">مرحباً بعودتك</h2>
-      <p className="mb-6 mt-1 text-sm text-[#6B5B4A]">سجّل الدخول للمتابعة إلى لوحة التحكم</p>
+      <h2 className="text-2xl font-bold text-[#36271f]">مرحباً بعودتك</h2>
+      <p className="mb-4 mt-1 text-sm text-[#705e52]">سجّل الدخول للمتابعة إلى لوحة التحكم</p>
       <LoginForm />
-      <p className="mt-6 text-center text-sm text-[#6B5B4A]">
+      <p className="mt-4 text-center text-sm text-[#705e52]">
         ليس لديك حساب؟{' '}
-        <Link to="/register" className="font-bold text-[#C2622F] hover:text-[#8A3B1E]">
+        <Link to="/register" className="font-bold text-brand hover:text-[#70381f]">
           إنشاء حساب جديد
         </Link>
       </p>

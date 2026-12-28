@@ -204,7 +204,7 @@ export default function AuditLogPage({ userRole }: AuditLogPageProps) {
           initial={{ opacity: 0, y: reduceMotion ? 0 : 10 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: reduceMotion ? 0 : 0.35 }}
-          className="relative overflow-hidden rounded-3xl bg-gradient-to-l from-[#5C4033] via-[#5C4033] to-[#7B5B4A] p-6 text-white shadow-xl shadow-[#5C4033]/10 sm:p-8"
+          className="page-banner"
         >
           <div className="pointer-events-none absolute -left-12 -top-24 h-64 w-64 rounded-full bg-amber-300/10 blur-3xl" />
           <div className="relative flex flex-col justify-between gap-6 sm:flex-row sm:items-end">

@@ -8,15 +8,15 @@
 @theme {
   --font-sans: 'Tajawal', 'Segoe UI', Tahoma, sans-serif;
   --font-heading: 'Cairo', 'Tajawal', Tahoma, sans-serif;
-  --color-brand: #934325;
-  --color-brand-deep: #74331e;
-  --color-brand-soft: #f9ece2;
+  --color-brand: #96502d;
+  --color-brand-deep: #70381f;
+  --color-brand-soft: #f8ebdf;
   --color-olive: #4a6342;
-  --color-canvas: #f7f6f2;
+  --color-canvas: #faf7f3;
   --color-paper: #fff;
-  --color-ink: #32261f;
-  --color-muted: #705f53;
-  --color-line: #e6e1d9;
+  --color-ink: #36271f;
+  --color-muted: #705e52;
+  --color-line: #e9dfd5;
   --color-positive: #276343;
   --color-caution: #874610;
   --color-negative: #ab2d32;
@@ -29,18 +29,18 @@
   --shadow-lg: 0 4px 10px #442e1c0a, 0 16px 36px #442e1c12;
 }
 :root {
-  --emaar-sidebar: #2e211d;
+  --emaar-sidebar: #392820;
   --gutter: clamp(1rem, 2.4vw, 2rem);
   --control: 2.625rem;
   --ease-ui: 180ms cubic-bezier(.2,.7,.2,1);
   --panel-shadow: 0 1px 2px #40281908, 0 5px 16px #40281905;
   --brand-fill: linear-gradient(115deg, var(--color-brand-deep), var(--color-brand));
   --copper-light: #ffd2a3;
-  --focus-ring: #ad4b20;
-  --surface-tint: #fcfaf7;
-  --control-line: #d3c9bf;
+  --focus-ring: #a85a32;
+  --surface-tint: #fdfaf6;
+  --control-line: #d8c9bb;
   --overlay: rgb(31 21 17 / 52%);
-  --masthead: linear-gradient(108deg, #67402f, #41291f 54%, #30211b);
+  --masthead: linear-gradient(108deg, #865538, #633f2e 54%, #422c23);
   --city: url('./assets/skyline.svg');
 }
 @layer base {
@@ -62,8 +62,8 @@
   small,figcaption { font-size: .8125rem; line-height: 1.6; }
   button:enabled, select:enabled, summary, [role=button] { cursor: pointer; }
   button,a,input,select,textarea { -webkit-tap-highlight-color: transparent; }
-  ::selection { background: #f1d2b6; color: var(--color-ink); }
-  * { scrollbar-width: thin; scrollbar-color: #b6a597 transparent; }
+  ::selection { background: #f3d7bc; color: var(--color-ink); }
+  * { scrollbar-width: thin; scrollbar-color: #bda997 transparent; }
 }
 :lang(ar):is(h1,h2,h3,h4,p,label,button,a,span) { letter-spacing: normal; }
 :where(#root) :is(h1,h2,h3,h4) { line-height: 1.5; text-wrap: pretty; }
