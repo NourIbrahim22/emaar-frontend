@@ -10,7 +10,6 @@ import MapPage from './features/map/MapPage';
 import ProtectedRoute from './routes/ProtectedRoute';
 import { useAuth } from './contexts/AuthContext';
 import PrioritiesPage from './features/priorities/PrioritiesPage';
-import CostsPage from './features/costs/CostsPage';
 import CostProjectDetailsPage from './features/costs/ProjectDetailsPage';
 import FieldTasksPage from './features/field-tasks/FieldTasksPage';
 import ProjectsPage from './features/projects/ProjectsPage';
@@ -108,24 +107,6 @@ function App() {
       />
 
       <Route
-        path="/costs"
-        element={
-          <ProtectedRoute allowedRoles={['gov_employee']} currentUserRole={userRole}>
-            <CostsPage userRole={userRole} />
-          </ProtectedRoute>
-        }
-      />
-
-      <Route
-        path="/costs/:id"
-        element={
-          <ProtectedRoute allowedRoles={['gov_employee']} currentUserRole={userRole}>
-            <CostProjectDetailsPage userRole={userRole} />
-          </ProtectedRoute>
-        }
-      />
-
-      <Route
         path="/priorities"
         element={
           <ProtectedRoute allowedRoles={['gov_employee']} currentUserRole={userRole}>
@@ -217,7 +198,7 @@ function App() {
       <Route
         path="/pending-reviews"
         element={
-          <ProtectedRoute allowedRoles={['engineer', 'gov_employee', 'admin', 'field_team']} currentUserRole={userRole}>
+          <ProtectedRoute allowedRoles={['engineer', 'admin', 'field_team']} currentUserRole={userRole}>
             <PendingReviewsPage userRole={userRole} />
           </ProtectedRoute>
         }

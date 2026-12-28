@@ -34,6 +34,7 @@ import {
   History,
   Eye,
 } from 'lucide-react';
+import SendRegionReport from '../reports/SendRegionReport';
 import MainLayout from '../../components/layout/MainLayout';
 import Card from '../../components/ui/Card';
 import Button from '../../components/ui/Button';
@@ -554,6 +555,7 @@ export default function DamageAnalysisPage({ userRole }: DamageAnalysisPageProps
                 <ShieldCheck className="h-5 w-5 text-[#E8B67A]" />
                 <span>مراجعة بشرية قبل اعتماد النتائج</span>
               </div>
+              {userRole === 'engineer' && <SendRegionReport initialRegion={selectedLocation} />}
               <button
                 onClick={() => setShowHistory((v) => !v)}
                 className="flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-3 py-1.5 text-[11px] font-semibold text-white/70 transition hover:bg-white/10 hover:text-white"

@@ -32,9 +32,6 @@ interface SearchItem {
    Mock Data (للاستبدال لاحقاً بالـ API)
    ============================================================ */
 const mockSearchData: SearchItem[] = [
-  { id: '1', type: 'report', title: 'تقرير مبنى بحلب - حي الجلوم', description: 'تقرير تقييم الأضرار - 2026-01-15', url: '/reports/1', meta: 'حلب' },
-  { id: '2', type: 'report', title: 'تقرير تكاليف مشروع طريق القدم', description: 'جدول BOQ - 2026-01-10', url: '/reports/2', meta: 'دمشق' },
-  { id: '3', type: 'report', title: 'تقرير أولويات حلب', description: 'ترتيب المناطق حسب الأولوية', url: '/reports/3', meta: 'حلب' },
   { id: '4', type: 'assessment', title: 'تقييم التحقق الميداني لمشفى بدمشق', description: 'المشفى الوطني - القدم', url: '/damage-analysis/4', meta: 'دمشق' },
   { id: '5', type: 'assessment', title: 'تقييم مبنى سكني - حي الوعر', description: 'حمص - 2026-01-12', url: '/damage-analysis/5', meta: 'حمص' },
   { id: '6', type: 'project', title: 'مشروع طريق القدم', description: 'قيد التنفيذ - ميزانية 2.1 مليون $', url: '/projects/6', meta: 'دمشق' },
@@ -91,7 +88,7 @@ export default function GlobalSearch({ onNavigate }: GlobalSearchProps) {
   const [recent, setRecent] = useState<SearchItem[]>(() => {
     if (typeof window === 'undefined') return [];
     try {
-      return JSON.parse(localStorage.getItem(RECENT_KEY) ?? '[]');
+      return JSON.parse(localStorage.getItem(RECENT_KEY) ?? '[]').filter((item: SearchItem) => item.type !== 'report');
     } catch {
       return [];
     }

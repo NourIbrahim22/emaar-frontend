@@ -1,6 +1,7 @@
 import { useEffect, useState, useMemo, useRef, type FormEvent } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { useQuery } from '@tanstack/react-query';
+import SendRegionReport from '../reports/SendRegionReport';
 import { useAuth } from '../../contexts/AuthContext';
 import { getEngineerPlans, getNotifications, getEmployeeReports, getFieldTeamReports,
   type EmployeeReport, type FieldTeamReport } from '../../lib/api';
@@ -674,7 +675,7 @@ function EngineerReports({ notices, plans }: ReturnType<typeof useEngineerReport
 export default function PendingReviewsPage({ userRole }: PendingReviewsPageProps) {
   const reduceMotion = useReducedMotion() ?? false;
   const { user } = useAuth();
-  const canSeeProjects = userRole === 'gov_employee' || userRole === 'admin';
+  const canSeeProjects = userRole === 'admin';
   const canSeeTasks = canSeeProjects || userRole === 'field_team';
   const isEngineer = userRole === 'engineer';
   const [activeTab, setActiveTab] = useState<ReviewTab>(isEngineer || canSeeProjects ? 'gov' : 'field');
@@ -877,6 +878,7 @@ export default function PendingReviewsPage({ userRole }: PendingReviewsPageProps
                 راجع تقارير الموظفين والفرق الميدانية، وقارن تصنيف الذكاء الاصطناعي بدرجة الثقة.
               </p>
             </div>
+            {isEngineer && <SendRegionReport />}
           </div>
         </motion.header>
 

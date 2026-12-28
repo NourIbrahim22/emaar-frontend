@@ -71,13 +71,7 @@ const menuGroups: MenuGroup[] = [
         path: '/pending-reviews',
         label: 'التقارير',
         icon: ScanSearch,
-        roles: ['engineer', 'gov_employee', 'admin', 'field_team'],
-      },
-      {
-        path: '/costs',
-        label: 'تقدير التكاليف',
-        icon: Calculator,
-        roles: ['gov_employee'],
+        roles: ['engineer', 'admin', 'field_team'],
       },
       {
         path: '/material-prices',

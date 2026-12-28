@@ -118,15 +118,14 @@ const cardStyles = [
 const actionsByRole: Record<UserRole, DashboardAction[]> = {
   engineer: [
     { title: 'تحليل جديد', description: 'ابدأ تقييماً للأضرار', to: '/damage-analysis', icon: ScanSearch, tone: 'amber' },
-    { title: 'التقارير', description: 'اعتمد النتائج المعلّقة', to: '/pending-reviews', icon: CheckCircle2, tone: 'green' },
+    { title: 'التقارير', description: 'تابع الخطط وأرسل نتائج الأضرار', to: '/pending-reviews', icon: CheckCircle2, tone: 'green' },
     { title: 'أسعار المواد', description: 'راجع كلفة مواد البناء', to: '/material-prices', icon: Calculator, tone: 'blue' },
     { title: 'الخريطة التفاعلية', description: 'استكشف بيانات المناطق', to: '/map', icon: MapPinned, tone: 'violet' },
   ],
   gov_employee: [
-    { title: 'إضافة مشروع', description: 'استعرض وأدر المشاريع', to: '/projects', icon: FolderPlus, tone: 'amber' },
+    { title: 'إضافة مشروع', description: 'حدّد أولويات المشروع', to: '/priorities', icon: FolderPlus, tone: 'amber' },
     { title: 'ترتيب الأولويات', description: 'حدّد الاحتياج الأهم', to: '/priorities', icon: ListOrdered, tone: 'green' },
-    { title: 'تقدير التكاليف', description: 'راجع تقديرات الميزانية', to: '/costs', icon: Calculator, tone: 'blue' },
-    { title: 'عرض التقارير', description: 'اطّلع على ملخص الأداء', to: '/reports', icon: FileText, tone: 'violet' },
+    { title: 'عرض التقارير', description: 'اطّلع على تقارير المهندسين', to: '/reports', icon: FileText, tone: 'violet' },
   ],
   field_team: [
     { title: 'المهام الميدانية', description: 'تابع مهامك الحالية', to: '/field-tasks', icon: CheckCircle2, tone: 'amber' },
@@ -419,7 +418,7 @@ export default function DashboardPage({ userRole }: DashboardPageProps) {
           </div>
 
           <motion.div
-            className="grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-4"
+            className={`grid grid-cols-1 gap-6 sm:grid-cols-2 ${actions.length === 3 ? "xl:grid-cols-3" : "xl:grid-cols-4"}`}
             variants={staggerVariants}
             initial="hidden"
             animate="visible"

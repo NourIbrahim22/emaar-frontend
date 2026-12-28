@@ -38,7 +38,6 @@ const ROUTE_LABEL: Record<string, string> = {
   '/damage-analysis': 'تحليل الأضرار',
   '/pending-reviews': 'التقارير',
   '/material-prices': 'أسعار المواد',
-  '/costs': 'تقدير التكاليف',
   '/priorities': 'ترتيب الأولويات',
   '/projects': 'المشاريع',
   '/field-tasks': 'المهام الميدانية',
@@ -96,6 +95,7 @@ export default function Topbar({ onOpenMobileMenu, onNotifications }: TopbarProp
       onNotifications?.(rows);
       setNotifications(rows.map(row => ({
         id: row.id, title: row.notification_type === 'analysis_needed' ? 'طلب تحليل أضرار'
+          : row.notification_type === 'damage_report_received' ? 'تقرير أضرار جديد'
           : row.notification_type === 'project_created' ? 'مشروع جديد' : row.notification_type, detail: row.message_content,
         time: new Date(row.created_at).toLocaleString('ar-SY'), unread: !row.is_read,
         tone: /hazard|budget|revision/.test(row.notification_type) ? 'warning'

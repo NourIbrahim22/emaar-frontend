@@ -346,3 +346,19 @@ export const reviewAssessment = (id: string, action: ReviewAction, data: Payload
   request<Assessment>(damage + id + '/' + action + '/', json(data, action === 'verify' ? 'PATCH' : 'POST'));
 export const exportAssessments = async (format: 'csv' | 'geojson') =>
   (await sendRequest(damage + 'export/?format=' + format, {}, true)).blob();
+
+export type DamageSummary = {
+  id: string; governorate_district: string; p_code: string;
+  total: number; analyzed: number; damaged_area: string;
+  intact: number; minor: number; major: number; destroyed: number;
+};
+export type RegionReport = {
+  id: string; engineer: string; results: DamageSummary; notes: string; created_at: string;
+};
+const regionReports = assessments + 'region-damage-reports/';
+export const getRegionReports = () => request<RegionReport[]>(regionReports);
+export const getReportOptions = () => request<{
+  regions: DamageSummary[]; employees: { id: string; username: string }[];
+}>(regionReports + 'options/');
+export const sendRegionReport = (payload: { region: string; recipient: string; notes: string }) =>
+  request<RegionReport>(regionReports, json(payload));

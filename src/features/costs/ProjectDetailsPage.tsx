@@ -364,7 +364,7 @@ export default function ProjectDetailsPage({ userRole }: ProjectDetailsPageProps
               لا يمكن العثور على المشروع "{id}".
             </p>
             <Link
-              to="/costs"
+              to="/projects"
               className="mt-5 inline-flex items-center gap-1.5 rounded-lg bg-gradient-to-l from-[#B87333] to-[#6B3A1F] px-4 py-2.5 text-sm font-bold text-white shadow-md transition hover:shadow-lg"
             >
               <ArrowRight className="h-4 w-4" />
@@ -388,7 +388,7 @@ export default function ProjectDetailsPage({ userRole }: ProjectDetailsPageProps
       >
         <motion.header variants={itemVariants}>
           <nav className="mb-3 flex items-center gap-1.5 text-xs text-[#96754F]">
-            <Link to="/costs" className="transition hover:text-[#6B3A1F]">
+            <Link to="/projects" className="transition hover:text-[#6B3A1F]">
               المشاريع
             </Link>
             <ChevronLeft className="h-3 w-3" />

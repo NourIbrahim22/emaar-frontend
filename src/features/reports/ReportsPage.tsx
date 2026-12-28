@@ -1,29 +1,24 @@
+import { useQuery } from '@tanstack/react-query';
+import { useAuth } from '../../contexts/AuthContext';
+import { getRegionReports, type RegionReport } from '../../lib/api';
+import { Summary } from './SendRegionReport';
 import { useState, useMemo, useEffect, useRef } from 'react';
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import {
   FileText,
   Download,
-  Plus,
   Building2,
-  Calculator,
   ListOrdered,
   Eye,
   RefreshCw,
   X,
-  Send,
   Search,
   Command,
-  AlertTriangle,
   CalendarDays,
   MapPin,
-  Loader2,
   CheckCircle2,
   Copy,
-  FileSpreadsheet,
-  FileJson,
   FileBarChart,
-  Trash2,
-  Mail,
   Layers,
 } from 'lucide-react';
 import MainLayout from '../../components/layout/MainLayout';
@@ -36,125 +31,27 @@ interface ReportsPageProps {
   userRole: UserRole;
 }
 
-type ReportType = 'damage' | 'cost' | 'priority' | 'transparency' | 'before_after';
-type ReportFormat = 'PDF' | 'Excel' | 'GeoJSON' | 'CSV';
+type ReportType = 'complete' | 'partial';
+type ReportFormat = 'CSV';
 type SortKey = 'recent' | 'oldest' | 'title';
 type ViewMode = 'cards' | 'table';
 
-interface Report {
-  id: string;
+interface Report extends RegionReport {
   title: string;
   type: ReportType;
   region: string;
   date: string;
   format: ReportFormat;
-  size: string;
-  status: 'ready' | 'generating' | 'failed';
 }
 
-/* ============================================================
-   Data
-   ============================================================ */
-const INITIAL_REPORTS: Report[] = [
-  {
-    id: 'RPT-001',
-    title: 'تقرير الأضرار الشامل - حلب',
-    type: 'damage',
-    region: 'حلب',
-    date: '2026-02-10',
-    format: 'PDF',
-    size: '2.4 م.ب',
-    status: 'ready',
-  },
-  {
-    id: 'RPT-002',
-    title: 'تقرير التكاليف - مشروع طريق القدم',
-    type: 'cost',
-    region: 'دمشق',
-    date: '2026-02-08',
-    format: 'Excel',
-    size: '1.2 م.ب',
-    status: 'ready',
-  },
-  {
-    id: 'RPT-003',
-    title: 'تقرير الأولويات - الربع الأول 2026',
-    type: 'priority',
-    region: 'حمص',
-    date: '2026-02-05',
-    format: 'PDF',
-    size: '3.1 م.ب',
-    status: 'ready',
-  },
-  {
-    id: 'RPT-004',
-    title: 'تقرير الشفافية - يناير 2026',
-    type: 'transparency',
-    region: 'الكل',
-    date: '2026-02-01',
-    format: 'PDF',
-    size: '1.8 م.ب',
-    status: 'ready',
-  },
-  {
-    id: 'RPT-005',
-    title: 'تقرير قبل/بعد - حي الجلوم',
-    type: 'before_after',
-    region: 'حلب',
-    date: '2026-01-28',
-    format: 'GeoJSON',
-    size: '5.6 م.ب',
-    status: 'ready',
-  },
-  {
-    id: 'RPT-006',
-    title: 'تقرير الأضرار - ريف دمشق',
-    type: 'damage',
-    region: 'ريف دمشق',
-    date: '2026-02-11',
-    format: 'CSV',
-    size: '890 ك.ب',
-    status: 'generating',
-  },
-];
-
-const TYPE_LABELS: Record<ReportType, string> = {
-  damage: 'الأضرار',
-  cost: 'التكاليف',
-  priority: 'الأولويات',
-  transparency: 'الشفافية',
-  before_after: 'قبل/بعد',
+const TYPE_LABELS = { complete: 'تحليل مكتمل', partial: 'تحليل جزئي' };
+const TYPE_ICONS = { complete: Building2, partial: Building2 };
+const TYPE_COLORS = {
+  complete: { bg: 'bg-[#6B7A4A]/15', text: 'text-[#6B7A4A]' },
+  partial: { bg: 'bg-[#B87333]/15', text: 'text-[#8B4513]' },
 };
-
-const TYPE_ICONS: Record<ReportType, typeof Building2> = {
-  damage: Building2,
-  cost: Calculator,
-  priority: ListOrdered,
-  transparency: Eye,
-  before_after: RefreshCw,
-};
-
-const TYPE_COLORS: Record<ReportType, { bg: string; text: string }> = {
-  damage: { bg: 'bg-red-100', text: 'text-red-700' },
-  cost: { bg: 'bg-[#B87333]/15', text: 'text-[#8B4513]' },
-  priority: { bg: 'bg-[#6B3A1F]/15', text: 'text-[#6B3A1F]' },
-  transparency: { bg: 'bg-[#4A6372]/15', text: 'text-[#4A6372]' },
-  before_after: { bg: 'bg-[#6B7A4A]/15', text: 'text-[#6B7A4A]' },
-};
-
-const FORMAT_ICONS: Record<ReportFormat, typeof FileText> = {
-  PDF: FileText,
-  Excel: FileSpreadsheet,
-  GeoJSON: FileJson,
-  CSV: FileBarChart,
-};
-
-const FORMAT_COLORS: Record<ReportFormat, string> = {
-  PDF: 'bg-red-50 text-red-700 border-red-200',
-  Excel: 'bg-[#6B7A4A]/10 text-[#6B7A4A] border-[#6B7A4A]/30',
-  GeoJSON: 'bg-[#4A6372]/10 text-[#4A6372] border-[#4A6372]/30',
-  CSV: 'bg-[#B87333]/10 text-[#8B4513] border-[#B87333]/30',
-};
+const FORMAT_ICONS = { CSV: FileBarChart };
+const FORMAT_COLORS = { CSV: 'bg-[#B87333]/10 text-[#8B4513] border-[#B87333]/30' };
 
 const formatDate = (d: string) =>
   new Intl.DateTimeFormat('ar-SY', {
@@ -167,21 +64,17 @@ const formatDate = (d: string) =>
    Download helper
    ============================================================ */
 const downloadReport = (report: Report) => {
-  const content = {
-    report: report,
-    generatedAt: new Date().toISOString(),
-    summary: `تقرير ${TYPE_LABELS[report.type]} يغطي منطقة ${report.region}`,
-  };
-  const mimeType =
-    report.format === 'PDF'
-      ? 'application/pdf'
-      : report.format === 'Excel'
-      ? 'application/vnd.ms-excel'
-      : report.format === 'GeoJSON'
-      ? 'application/geo+json'
-      : 'text/csv';
-
-  const blob = new Blob([JSON.stringify(content, null, 2)], { type: mimeType });
+  const data = report.results;
+  const rows = [
+    ['المنطقة', 'الرمز', 'المهندس', 'تاريخ الإرسال', 'إجمالي الأصول', 'محلل', 'غير محلل', 'سليم', 'طفيف', 'كبير', 'مدمر', 'المساحة المتضررة م²', 'ملاحظات'],
+    [data.governorate_district, data.p_code, report.engineer, report.date, data.total, data.analyzed,
+      data.total - data.analyzed, data.intact, data.minor, data.major, data.destroyed, data.damaged_area, report.notes],
+  ];
+  const csv = rows.map(row => row.map(value => {
+    const text = String(value).replace(/"/g, '""');
+    return '"' + (/^\s*[=+@-]/.test(text) ? "'" : '') + text + '"';
+  }).join(',')).join('\r\n');
+  const blob = new Blob(['\uFEFF', csv], { type: 'text/csv;charset=utf-8' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
@@ -196,17 +89,27 @@ const downloadReport = (report: Report) => {
 export default function ReportsPage({ userRole }: ReportsPageProps) {
   const shouldReduceMotion = useReducedMotion() ?? false;
 
-  const [reports, setReports] = useState<Report[]>(INITIAL_REPORTS);
+  const { user } = useAuth();
+  const inbox = useQuery({ queryKey: ['region-reports', user?.id], queryFn: getRegionReports, gcTime: 0 });
+  const reports = useMemo<Report[]>(() => (inbox.data ?? []).map(row => ({
+    ...row, date: row.created_at, format: 'CSV',
+    title: 'نتائج تحليل أضرار ' + row.results.governorate_district,
+    region: row.results.governorate_district + ' · ' + row.results.p_code,
+    type: row.results.total === row.results.analyzed ? 'complete' : 'partial',
+  })), [inbox.data]);
   const [filterType, setFilterType] = useState<ReportType | 'all'>('all');
   const [query, setQuery] = useState('');
   const [sortKey, setSortKey] = useState<SortKey>('recent');
   const [viewMode, setViewMode] = useState<ViewMode>('cards');
   const [selectedReport, setSelectedReport] = useState<Report | null>(null);
-  const [showDonorModal, setShowDonorModal] = useState<Report | null>(null);
   const [toast, setToast] = useState<string | null>(null);
-  const [donorEmail, setDonorEmail] = useState('');
-  const [donorSending, setDonorSending] = useState(false);
-  const [showCreateModal, setShowCreateModal] = useState(false);
+  useEffect(() => {
+    const id = new URLSearchParams(location.search).get('id');
+    if (id && inbox.data) {
+      setSelectedReport(reports.find(r => r.id === id) ?? null);
+      history.replaceState(history.state, '', location.pathname);
+    }
+  }, [inbox.data, reports]);
 
   const searchRef = useRef<HTMLInputElement>(null);
 
@@ -234,8 +137,6 @@ export default function ReportsPage({ userRole }: ReportsPageProps) {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         setSelectedReport(null);
-        setShowDonorModal(null);
-        setShowCreateModal(false);
       }
     };
     window.addEventListener('keydown', onKey);
@@ -244,10 +145,9 @@ export default function ReportsPage({ userRole }: ReportsPageProps) {
 
   /* KPIs */
   const kpis = useMemo(() => {
-    const ready = reports.filter((r) => r.status === 'ready').length;
-    const generating = reports.filter((r) => r.status === 'generating').length;
-    const byType = (t: ReportType) => reports.filter((r) => r.type === t).length;
-    return { ready, generating, total: reports.length, byType };
+    const complete = reports.filter(r => r.type === 'complete').length;
+    return { complete, partial: reports.length - complete, total: reports.length,
+      regions: new Set(reports.map(r => r.results.id)).size };
   }, [reports]);
 
   /* Filter + sort */
@@ -260,7 +160,7 @@ export default function ReportsPage({ userRole }: ReportsPageProps) {
       const q = query.trim().toLowerCase();
       list = list.filter(
         (r) =>
-          r.title.toLowerCase().includes(q) ||
+          r.title.toLowerCase().includes(q) || r.engineer.toLowerCase().includes(q) ||
           r.region.toLowerCase().includes(q) ||
           r.id.toLowerCase().includes(q)
       );
@@ -289,32 +189,13 @@ export default function ReportsPage({ userRole }: ReportsPageProps) {
 
   const handleCopyLink = async (report: Report) => {
     try {
-      await navigator.clipboard.writeText(`${window.location.origin}/reports/${report.id}`);
+      await navigator.clipboard.writeText(`${window.location.origin}/reports?id=${report.id}`);
       setToast('تم نسخ رابط التقرير');
     } catch {
       setToast('تعذّر النسخ');
     }
   };
 
-  const handleSendToDonor = () => {
-    if (!donorEmail.trim() || !donorEmail.includes('@')) {
-      setToast('يرجى إدخال بريد إلكتروني صالح');
-      return;
-    }
-    setDonorSending(true);
-    setTimeout(() => {
-      setDonorSending(false);
-      setShowDonorModal(null);
-      setDonorEmail('');
-      setToast('تم إرسال التقرير للجهة المانحة بنجاح');
-    }, 1200);
-  };
-
-  const handleDelete = (report: Report) => {
-    setReports((prev) => prev.filter((r) => r.id !== report.id));
-    setToast(`تم حذف التقرير ${report.id}`);
-    setSelectedReport(null);
-  };
 
   const resetFilters = () => {
     setFilterType('all');
@@ -352,17 +233,17 @@ export default function ReportsPage({ userRole }: ReportsPageProps) {
               </p>
               <h1 className="text-2xl font-extrabold tracking-tight sm:text-3xl">التقارير</h1>
               <p className="mt-2 max-w-xl text-sm text-white/70">
-                أنشئ، حمّل، وشارك التقارير مع الجهات المانحة.
+                تقارير نتائج تحليل الأضرار التي أرسلها المهندسون إليك.
               </p>
             </div>
             <motion.button
               whileHover={shouldReduceMotion ? undefined : { y: -1, scale: 1.02 }}
               whileTap={shouldReduceMotion ? undefined : { scale: 0.98 }}
-              onClick={() => setShowCreateModal(true)}
+              onClick={() => void inbox.refetch()} disabled={inbox.isFetching}
               className="flex items-center gap-1.5 rounded-xl bg-gradient-to-l from-[#B87333] to-[#E8B67A] px-4 py-2.5 text-xs font-extrabold text-[#2D1B0E] shadow-lg shadow-[#B87333]/30 transition hover:shadow-xl"
             >
-              <Plus className="h-4 w-4" />
-              تقرير جديد
+              <RefreshCw className={inbox.isFetching ? 'h-4 w-4 animate-spin' : 'h-4 w-4'} />
+              تحديث التقارير
             </motion.button>
           </div>
         </motion.header>
@@ -373,15 +254,9 @@ export default function ReportsPage({ userRole }: ReportsPageProps) {
           className="grid grid-cols-2 gap-3 lg:grid-cols-4"
         >
           <KpiChip icon={FileText} label="إجمالي" value={String(kpis.total)} accent="#6B3A1F" />
-          <KpiChip icon={CheckCircle2} label="جاهزة" value={String(kpis.ready)} accent="#6B7A4A" />
-          <KpiChip
-            icon={Loader2}
-            label="قيد الإنشاء"
-            value={String(kpis.generating)}
-            accent="#B87333"
-            pulse={kpis.generating > 0}
-          />
-          <KpiChip icon={Download} label="حمّلها اليوم" value="12" accent="#4A6372" />
+          <KpiChip icon={CheckCircle2} label="تحليل مكتمل" value={String(kpis.complete)} accent="#6B7A4A" />
+          <KpiChip icon={Building2} label="تحليل جزئي" value={String(kpis.partial)} accent="#B87333" />
+          <KpiChip icon={MapPin} label="المناطق" value={String(kpis.regions)} accent="#4A6372" />
         </motion.section>
 
         {/* TOOLBAR */}
@@ -398,7 +273,7 @@ export default function ReportsPage({ userRole }: ReportsPageProps) {
                 type="text"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder="ابحث بالعنوان، المنطقة، أو المعرّف..."
+                placeholder="ابحث بالعنوان، المنطقة، المهندس أو المعرّف..."
                 className="h-10 w-full rounded-lg border border-[#E5D5BF] bg-[#FAF3E8] pr-10 pl-16 text-sm text-[#2D1B0E] placeholder-[#96754F] transition focus:border-[#B87333] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#B87333]/20"
               />
               {query ? (
@@ -454,7 +329,7 @@ export default function ReportsPage({ userRole }: ReportsPageProps) {
           {/* Type chips */}
           <div className="mt-2 flex flex-wrap items-center gap-1.5">
             <span className="text-[10px] font-bold text-[#96754F]">النوع:</span>
-            {(['all', 'damage', 'cost', 'priority', 'transparency', 'before_after'] as const).map(
+            {(['all', 'complete', 'partial'] as const).map(
               (t) => (
                 <button
                   key={t}
@@ -483,7 +358,11 @@ export default function ReportsPage({ userRole }: ReportsPageProps) {
 
         {/* RESULTS */}
         <AnimatePresence mode="wait">
-          {filtered.length === 0 ? (
+          {inbox.isError || inbox.isPending ? (
+            <p role={inbox.isError ? 'alert' : 'status'} className="rounded-2xl border border-line bg-white p-8 text-center text-muted">
+              {inbox.isError ? 'تعذّر تحميل التقارير. اضغط تحديث التقارير للمحاولة مجدداً.' : 'جارٍ تحميل التقارير…'}
+            </p>
+          ) : filtered.length === 0 ? (
             <motion.div
               key="empty"
               initial={{ opacity: 0 }}
@@ -496,23 +375,16 @@ export default function ReportsPage({ userRole }: ReportsPageProps) {
               </div>
               <h2 className="text-lg font-bold text-[#2D1B0E]">لا توجد تقارير</h2>
               <p className="mt-1 text-sm text-[#96754F]">
-                {hasActiveFilters ? 'جرّب مسح الفلاتر' : 'ابدأ بإنشاء أول تقرير'}
+                {hasActiveFilters ? 'جرّب مسح الفلاتر' : 'ستظهر هنا التقارير التي يرسلها إليك المهندس.'}
               </p>
-              {hasActiveFilters ? (
+              {hasActiveFilters && (
                 <button
                   onClick={resetFilters}
                   className="mt-4 rounded-lg bg-gradient-to-l from-[#B87333] to-[#6B3A1F] px-4 py-2 text-sm font-bold text-white shadow-md transition hover:shadow-lg"
                 >
                   مسح الفلاتر
                 </button>
-              ) : (
-                <button
-                  onClick={() => setShowCreateModal(true)}
-                  className="mt-4 flex items-center gap-1.5 mx-auto rounded-lg bg-gradient-to-l from-[#B87333] to-[#6B3A1F] px-4 py-2 text-sm font-bold text-white shadow-md transition hover:shadow-lg"
-                >
-                  <Plus className="h-4 w-4" />
-                  تقرير جديد
-                </button>
+
               )}
             </motion.div>
           ) : viewMode === 'cards' ? (
@@ -527,10 +399,8 @@ export default function ReportsPage({ userRole }: ReportsPageProps) {
                 <ReportCard
                   key={report.id}
                   report={report}
-                  userRole={userRole}
                   onView={() => setSelectedReport(report)}
                   onDownload={() => handleDownload(report)}
-                  onSendDonor={() => setShowDonorModal(report)}
                 />
               ))}
             </motion.div>
@@ -551,49 +421,14 @@ export default function ReportsPage({ userRole }: ReportsPageProps) {
         {selectedReport && (
           <ReportViewModal
             report={selectedReport}
-            userRole={userRole}
             onClose={() => setSelectedReport(null)}
             onDownload={() => handleDownload(selectedReport)}
             onCopy={() => handleCopyLink(selectedReport)}
-            onDelete={() => handleDelete(selectedReport)}
-            onSendDonor={() => {
-              setSelectedReport(null);
-              setShowDonorModal(selectedReport);
-            }}
+
           />
         )}
       </AnimatePresence>
 
-      {/* DONOR MODAL */}
-      <AnimatePresence>
-        {showDonorModal && (
-          <DonorModal
-            report={showDonorModal}
-            email={donorEmail}
-            setEmail={setDonorEmail}
-            sending={donorSending}
-            onClose={() => {
-              setShowDonorModal(null);
-              setDonorEmail('');
-            }}
-            onSend={handleSendToDonor}
-          />
-        )}
-      </AnimatePresence>
-
-      {/* CREATE MODAL */}
-      <AnimatePresence>
-        {showCreateModal && (
-          <CreateReportModal
-            onClose={() => setShowCreateModal(false)}
-            onCreate={(newReport) => {
-              setReports((prev) => [newReport, ...prev]);
-              setShowCreateModal(false);
-              setToast('تم إنشاء التقرير، جاري التجهيز...');
-            }}
-          />
-        )}
-      </AnimatePresence>
 
       {/* TOAST */}
       <AnimatePresence>
@@ -653,16 +488,12 @@ function KpiChip({
    ============================================================ */
 function ReportCard({
   report,
-  userRole,
   onView,
   onDownload,
-  onSendDonor,
 }: {
   report: Report;
-  userRole: UserRole;
   onView: () => void;
   onDownload: () => void;
-  onSendDonor: () => void;
 }) {
   const TypeIcon = TYPE_ICONS[report.type];
   const FormatIcon = FORMAT_ICONS[report.format];
@@ -689,7 +520,7 @@ function ReportCard({
         <h3 className="mb-1 line-clamp-2 text-sm font-extrabold text-[#2D1B0E] transition group-hover:text-[#6B3A1F]">
           {report.title}
         </h3>
-        <p className="mb-3 font-mono text-[10px] text-[#96754F]">{report.id}</p>
+        <p className="mb-3 text-xs text-muted">المهندس {report.engineer} · {TYPE_LABELS[report.type]}</p>
 
         <div className="mb-3 space-y-1.5 text-[11px] text-[#6B4A2E]">
           <p className="flex items-center gap-1.5">
@@ -701,23 +532,16 @@ function ReportCard({
             {formatDate(report.date)}
           </p>
           <p className="flex items-center gap-1.5">
-            <Download className="h-3 w-3 text-[#96754F]" />
-            {report.size}
+            {report.results.analyzed} من {report.results.total} أصل محلل
           </p>
         </div>
 
-        {report.status === 'generating' && (
-          <div className="mb-2 flex items-center gap-1.5 rounded-md bg-amber-50 px-2 py-1 text-[10px] font-bold text-amber-800">
-            <Loader2 className="h-3 w-3 animate-spin" />
-            جاري التجهيز...
-          </div>
-        )}
 
         <div className="mt-auto space-y-1.5 border-t border-[#E5D5BF]/60 pt-3">
           <div className="flex gap-1.5">
             <button
               onClick={onDownload}
-              disabled={report.status !== 'ready'}
+
               className="flex flex-1 items-center justify-center gap-1 rounded-lg bg-gradient-to-l from-[#B87333] to-[#6B3A1F] px-3 py-2 text-[10px] font-bold text-white shadow-sm transition hover:shadow-md disabled:opacity-50"
             >
               <Download className="h-3 w-3" />
@@ -730,16 +554,7 @@ function ReportCard({
               عرض
             </button>
           </div>
-          {userRole === 'gov_employee' && (
-            <button
-              onClick={onSendDonor}
-              disabled={report.status !== 'ready'}
-              className="flex w-full items-center justify-center gap-1 rounded-lg bg-[#6B7A4A] px-3 py-2 text-[10px] font-bold text-white shadow-sm transition hover:bg-[#4D5938] disabled:opacity-50"
-            >
-              <Send className="h-3 w-3" />
-              إرسال للجهة المانحة
-            </button>
-          )}
+
         </div>
       </div>
     </motion.div>
@@ -781,7 +596,7 @@ function ReportsTable({
                 <tr key={r.id} className="border-t border-[#E5D5BF]/60 transition hover:bg-[#FAF3E8]/60">
                   <td className="px-3 py-2.5">
                     <p className="text-xs font-bold text-[#2D1B0E]">{r.title}</p>
-                    <p className="font-mono text-[10px] text-[#96754F]">{r.id}</p>
+                    <p className="text-xs text-muted">المهندس {r.engineer}</p>
                   </td>
                   <td className="px-3 py-2.5">
                     <span className={`inline-flex items-center gap-1 rounded-full ${typeColor.bg} ${typeColor.text} px-2 py-0.5 text-[10px] font-bold`}>
@@ -797,22 +612,12 @@ function ReportsTable({
                     </span>
                   </td>
                   <td className="px-3 py-2.5">
-                    {r.status === 'ready' ? (
+
                       <span className="inline-flex items-center gap-1 rounded-full bg-[#6B7A4A]/10 px-2 py-0.5 text-[10px] font-bold text-[#6B7A4A]">
                         <CheckCircle2 className="h-2.5 w-2.5" />
                         جاهز
                       </span>
-                    ) : r.status === 'generating' ? (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-bold text-amber-800">
-                        <Loader2 className="h-2.5 w-2.5 animate-spin" />
-                        جاري
-                      </span>
-                    ) : (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-red-50 px-2 py-0.5 text-[10px] font-bold text-red-700">
-                        <AlertTriangle className="h-2.5 w-2.5" />
-                        فشل
-                      </span>
-                    )}
+
                   </td>
                   <td className="px-3 py-2.5 text-center">
                     <div className="flex items-center justify-center gap-1">
@@ -825,7 +630,7 @@ function ReportsTable({
                       </button>
                       <button
                         onClick={() => onDownload(r)}
-                        disabled={r.status !== 'ready'}
+
                         className="grid h-6 w-6 place-items-center rounded text-[#96754F] transition hover:bg-[#FAF3E8] hover:text-[#B87333] disabled:opacity-40"
                         aria-label="تحميل"
                       >
@@ -848,20 +653,16 @@ function ReportsTable({
    ============================================================ */
 function ReportViewModal({
   report,
-  userRole,
   onClose,
   onDownload,
   onCopy,
-  onDelete,
-  onSendDonor,
+
 }: {
   report: Report;
-  userRole: UserRole;
   onClose: () => void;
   onDownload: () => void;
   onCopy: () => void;
-  onDelete: () => void;
-  onSendDonor: () => void;
+
 }) {
   const TypeIcon = TYPE_ICONS[report.type];
   const FormatIcon = FORMAT_ICONS[report.format];
@@ -907,31 +708,20 @@ function ReportViewModal({
 
         <div className="max-h-[65vh] space-y-4 overflow-y-auto p-5">
           <div className="grid grid-cols-2 gap-2.5">
-            <InfoBlock label="النوع" value={TYPE_LABELS[report.type]} />
+            <InfoBlock label="المهندس المرسل" value={report.engineer} />
             <InfoBlock label="المنطقة" value={report.region} />
             <InfoBlock label="التاريخ" value={formatDate(report.date)} />
             <InfoBlock label="الصيغة" value={report.format} icon={FormatIcon} />
           </div>
 
-          <div className="rounded-xl border border-[#E5D5BF] bg-[#FAF3E8] p-3">
-            <p className="mb-1 text-[10px] font-bold text-[#96754F]">ملخص التقرير</p>
-            <p className="text-xs leading-6 text-[#6B4A2E]">
-              تقرير {TYPE_LABELS[report.type]} يغطي منطقة {report.region}. يتضمن تحليلاً مفصلاً
-              للبيانات والنتائج، مع الرسوم البيانية والجداول الداعمة. يمكن تحميل التقرير
-              بصيغة {report.format} للحصول على التفاصيل الكاملة.
-            </p>
-          </div>
-
-          <div className={`flex items-center gap-2 rounded-xl border p-3 ${FORMAT_COLORS[report.format]}`}>
-            <FormatIcon className="h-4 w-4 shrink-0" />
-            <p className="text-[11px] font-bold">ملف {report.format} · {report.size}</p>
-          </div>
+          <Summary data={report.results} />
+          {report.notes && <p className="whitespace-pre-wrap break-words text-sm text-muted">ملاحظات المهندس: {report.notes}</p>}
         </div>
 
         <div className="flex flex-wrap gap-2 border-t border-[#E5D5BF] bg-[#FAF3E8]/50 p-4">
           <button
             onClick={onDownload}
-            disabled={report.status !== 'ready'}
+
             className="flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-gradient-to-l from-[#B87333] to-[#6B3A1F] px-3 py-2.5 text-xs font-bold text-white shadow-md transition hover:shadow-lg disabled:opacity-60"
           >
             <Download className="h-3.5 w-3.5" />
@@ -944,22 +734,7 @@ function ReportViewModal({
           >
             <Copy className="h-3.5 w-3.5" />
           </button>
-          {userRole === 'gov_employee' && (
-            <button
-              onClick={onSendDonor}
-              className="flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-[#6B7A4A] px-3 py-2.5 text-xs font-bold text-white shadow-md transition hover:bg-[#4D5938]"
-            >
-              <Send className="h-3.5 w-3.5" />
-              إرسال
-            </button>
-          )}
-          <button
-            onClick={onDelete}
-            className="grid h-9 w-9 place-items-center rounded-lg border border-red-200 bg-white text-red-600 transition hover:bg-red-50"
-            aria-label="حذف"
-          >
-            <Trash2 className="h-3.5 w-3.5" />
-          </button>
+
         </div>
       </motion.div>
     </motion.div>
@@ -983,252 +758,5 @@ function InfoBlock({
         {value}
       </p>
     </div>
-  );
-}
-
-/* ============================================================
-   DonorModal
-   ============================================================ */
-function DonorModal({
-  report,
-  email,
-  setEmail,
-  sending,
-  onClose,
-  onSend,
-}: {
-  report: Report;
-  email: string;
-  setEmail: (v: string) => void;
-  sending: boolean;
-  onClose: () => void;
-  onSend: () => void;
-}) {
-  return (
-    <motion.div
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      exit={{ opacity: 0 }}
-      className="fixed inset-0 z-[100] flex items-center justify-center bg-[#1A0F0A]/60 p-4 backdrop-blur-sm"
-      onMouseDown={(e) => e.target === e.currentTarget && onClose()}
-    >
-      <motion.div
-        initial={{ opacity: 0, scale: 0.96, y: 20 }}
-        animate={{ opacity: 1, scale: 1, y: 0 }}
-        exit={{ opacity: 0, scale: 0.96, y: 20 }}
-        className="w-full max-w-md rounded-2xl bg-white p-5 shadow-2xl"
-        role="dialog"
-        aria-modal="true"
-      >
-        <div className="mb-4 flex items-start justify-between">
-          <div className="grid h-11 w-11 place-items-center rounded-xl bg-[#6B7A4A]/10 text-[#6B7A4A]">
-            <Mail className="h-5 w-5" />
-          </div>
-          <button
-            onClick={onClose}
-            className="grid h-8 w-8 place-items-center rounded-lg text-[#96754F] transition hover:bg-[#FAF3E8]"
-            aria-label="إغلاق"
-          >
-            <X className="h-4 w-4" />
-          </button>
-        </div>
-        <h2 className="text-base font-extrabold text-[#2D1B0E]">إرسال للجهة المانحة</h2>
-        <p className="mt-1 text-xs text-[#96754F]">
-          سيتم إرسال رابط آمن لتحميل التقرير.
-        </p>
-
-        <div className="mt-4 rounded-lg border border-[#E5D5BF] bg-[#FAF3E8] p-3">
-          <p className="text-xs font-bold text-[#2D1B0E]">{report.title}</p>
-          <p className="mt-0.5 font-mono text-[10px] text-[#96754F]">{report.id}</p>
-        </div>
-
-        <div className="mt-4">
-          <label className="mb-1.5 block text-xs font-bold text-[#2D1B0E]">
-            البريد الإلكتروني للجهة
-          </label>
-          <input
-            type="email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            placeholder="donor@example.com"
-            dir="ltr"
-            className="w-full rounded-lg border border-[#E5D5BF] bg-white px-3 py-2.5 text-xs text-[#2D1B0E] placeholder-[#96754F] transition focus:border-[#B87333] focus:outline-none focus:ring-2 focus:ring-[#B87333]/20"
-          />
-        </div>
-
-        <div className="mt-5 flex gap-2">
-          <button
-            onClick={onClose}
-            className="flex-1 rounded-lg border border-[#E5D5BF] bg-white px-3 py-2.5 text-xs font-bold text-[#6B4A2E] transition hover:bg-[#FAF3E8]"
-          >
-            إلغاء
-          </button>
-          <button
-            onClick={onSend}
-            disabled={sending}
-            className="flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-[#6B7A4A] px-3 py-2.5 text-xs font-bold text-white shadow-md transition hover:bg-[#4D5938] disabled:opacity-60"
-          >
-            {sending ? (
-              <>
-                <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                جاري الإرسال...
-              </>
-            ) : (
-              <>
-                <Send className="h-3.5 w-3.5" />
-                إرسال
-              </>
-            )}
-          </button>
-        </div>
-      </motion.div>
-    </motion.div>
-  );
-}
-
-/* ============================================================
-   CreateReportModal
-   ============================================================ */
-function CreateReportModal({
-  onClose,
-  onCreate,
-}: {
-  onClose: () => void;
-  onCreate: (report: Report) => void;
-}) {
-  const [title, setTitle] = useState('');
-  const [type, setType] = useState<ReportType>('damage');
-  const [region, setRegion] = useState('حلب');
-  const [format, setFormat] = useState<ReportFormat>('PDF');
-  const [error, setError] = useState('');
-
-  const handleCreate = () => {
-    if (!title.trim()) {
-      setError('عنوان التقرير مطلوب');
-      return;
-    }
-    const newReport: Report = {
-      id: `RPT-${String(Math.floor(Math.random() * 900) + 100)}`,
-      title: title.trim(),
-      type,
-      region,
-      format,
-      date: new Date().toISOString().split('T')[0],
-      size: '—',
-      status: 'generating',
-    };
-    onCreate(newReport);
-  };
-
-  return (
-    <motion.div
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      exit={{ opacity: 0 }}
-      className="fixed inset-0 z-[100] flex items-center justify-center bg-[#1A0F0A]/60 p-4 backdrop-blur-sm"
-      onMouseDown={(e) => e.target === e.currentTarget && onClose()}
-    >
-      <motion.div
-        initial={{ opacity: 0, scale: 0.96, y: 20 }}
-        animate={{ opacity: 1, scale: 1, y: 0 }}
-        exit={{ opacity: 0, scale: 0.96, y: 20 }}
-        className="w-full max-w-md rounded-2xl bg-white p-5 shadow-2xl"
-        role="dialog"
-        aria-modal="true"
-      >
-        <div className="mb-4 flex items-start justify-between">
-          <div className="grid h-11 w-11 place-items-center rounded-xl bg-gradient-to-br from-[#B87333] to-[#6B3A1F] text-white">
-            <Plus className="h-5 w-5" />
-          </div>
-          <button
-            onClick={onClose}
-            className="grid h-8 w-8 place-items-center rounded-lg text-[#96754F] transition hover:bg-[#FAF3E8]"
-            aria-label="إغلاق"
-          >
-            <X className="h-4 w-4" />
-          </button>
-        </div>
-        <h2 className="text-base font-extrabold text-[#2D1B0E]">تقرير جديد</h2>
-
-        <div className="mt-4 space-y-3">
-          <div>
-            <label className="mb-1 block text-xs font-bold text-[#2D1B0E]">
-              العنوان <span className="text-red-500">*</span>
-            </label>
-            <input
-              type="text"
-              value={title}
-              onChange={(e) => {
-                setTitle(e.target.value);
-                if (error) setError('');
-              }}
-              placeholder="تقرير الأضرار - ..."
-              className="w-full rounded-lg border border-[#E5D5BF] bg-white px-3 py-2.5 text-xs transition focus:border-[#B87333] focus:outline-none focus:ring-2 focus:ring-[#B87333]/20"
-            />
-            {error && <p className="mt-1 text-[10px] text-red-600">{error}</p>}
-          </div>
-          <div className="grid grid-cols-2 gap-2">
-            <div>
-              <label className="mb-1 block text-xs font-bold text-[#2D1B0E]">النوع</label>
-              <select
-                value={type}
-                onChange={(e) => setType(e.target.value as ReportType)}
-                className="w-full rounded-lg border border-[#E5D5BF] bg-white px-2 py-2.5 text-xs focus:border-[#B87333] focus:outline-none"
-              >
-                {Object.entries(TYPE_LABELS).map(([k, v]) => (
-                  <option key={k} value={k}>
-                    {v}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div>
-              <label className="mb-1 block text-xs font-bold text-[#2D1B0E]">الصيغة</label>
-              <select
-                value={format}
-                onChange={(e) => setFormat(e.target.value as ReportFormat)}
-                className="w-full rounded-lg border border-[#E5D5BF] bg-white px-2 py-2.5 text-xs focus:border-[#B87333] focus:outline-none"
-              >
-                {Object.keys(FORMAT_ICONS).map((f) => (
-                  <option key={f} value={f}>
-                    {f}
-                  </option>
-                ))}
-              </select>
-            </div>
-          </div>
-          <div>
-            <label className="mb-1 block text-xs font-bold text-[#2D1B0E]">المنطقة</label>
-            <select
-              value={region}
-              onChange={(e) => setRegion(e.target.value)}
-              className="w-full rounded-lg border border-[#E5D5BF] bg-white px-2 py-2.5 text-xs focus:border-[#B87333] focus:outline-none"
-            >
-              {['حلب', 'دمشق', 'حمص', 'إدلب', 'ريف دمشق', 'الكل'].map((r) => (
-                <option key={r} value={r}>
-                  {r}
-                </option>
-              ))}
-            </select>
-          </div>
-        </div>
-
-        <div className="mt-5 flex gap-2">
-          <button
-            onClick={onClose}
-            className="flex-1 rounded-lg border border-[#E5D5BF] bg-white px-3 py-2.5 text-xs font-bold text-[#6B4A2E] transition hover:bg-[#FAF3E8]"
-          >
-            إلغاء
-          </button>
-          <button
-            onClick={handleCreate}
-            className="flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-gradient-to-l from-[#B87333] to-[#6B3A1F] px-3 py-2.5 text-xs font-bold text-white shadow-md transition hover:shadow-lg"
-          >
-            <Plus className="h-3.5 w-3.5" />
-            إنشاء
-          </button>
-        </div>
-      </motion.div>
-    </motion.div>
   );
 }
