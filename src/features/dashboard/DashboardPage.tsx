@@ -25,7 +25,6 @@ import {
   HardHat,
   ListOrdered,
   MapPin,
-  MapPinned,
   ScanSearch,
   ShieldCheck,
   Sparkles,
@@ -35,7 +34,6 @@ import {
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import MainLayout from '../../components/layout/MainLayout';
-import MapView from '../../components/map/MapView';
 import AIAssistantWidget from '../../components/assistant/AIAssistantWidget';
 import type { UserRole } from '../../types/user.types';
 
@@ -120,7 +118,6 @@ const actionsByRole: Record<UserRole, DashboardAction[]> = {
     { title: 'تحليل جديد', description: 'ابدأ تقييماً للأضرار', to: '/damage-analysis', icon: ScanSearch, tone: 'amber' },
     { title: 'التقارير', description: 'تابع الخطط وأرسل نتائج الأضرار', to: '/pending-reviews', icon: CheckCircle2, tone: 'green' },
     { title: 'أسعار المواد', description: 'راجع كلفة مواد البناء', to: '/material-prices', icon: Calculator, tone: 'blue' },
-    { title: 'الخريطة التفاعلية', description: 'استكشف بيانات المناطق', to: '/map', icon: MapPinned, tone: 'violet' },
   ],
   gov_employee: [
     { title: 'إضافة مشروع', description: 'حدّد أولويات المشروع', to: '/priorities', icon: FolderPlus, tone: 'amber' },
@@ -130,18 +127,15 @@ const actionsByRole: Record<UserRole, DashboardAction[]> = {
   field_team: [
     { title: 'المهام الميدانية', description: 'تابع مهامك الحالية', to: '/field-tasks', icon: CheckCircle2, tone: 'amber' },
     { title: 'المشاريع', description: 'تابع أعمال إعادة البناء', to: '/projects', icon: FolderPlus, tone: 'green' },
-    { title: 'الخريطة التفاعلية', description: 'استكشف المواقع القريبة', to: '/map', icon: MapPinned, tone: 'blue' },
   ],
   donor: [
     { title: 'المشاريع', description: 'استكشف المبادرات النشطة', to: '/projects', icon: FolderPlus, tone: 'amber' },
     { title: 'الشفافية المفتوحة', description: 'راجع أثر التمويل', to: '/transparency', icon: Eye, tone: 'blue' },
-    { title: 'الخريطة التفاعلية', description: 'استكشف الاحتياجات', to: '/map', icon: MapPinned, tone: 'violet' },
   ],
   admin: [
     { title: 'ملخص المؤشرات', description: 'العودة إلى لوحة المتابعة', to: '/summary', icon: BarChart3, tone: 'amber' },
     { title: 'سجل التدقيق', description: 'راجع نشاط المنصة', to: '/audit-log', icon: ShieldCheck, tone: 'green' },
-    { title: 'الخريطة التفاعلية', description: 'استكشف بيانات المناطق', to: '/map', icon: MapPinned, tone: 'blue' },
-    { title: 'المساعد الذكي', description: 'اسأل عن بيانات المنصة', to: '/assistant', icon: Sparkles, tone: 'violet' },
+    { title: 'المساعد الذكي', description: 'اسأل عن بيانات المنصة', to: '#assistant', icon: Sparkles, tone: 'violet' },
   ],
 };
 
@@ -203,7 +197,7 @@ function useDashboard(role: UserRole, userId?: string) {
     return { ...card, value, unit, detail, trend };
   });
 
-  return { kpis, connected, distribution: connected ? metrics?.damage_distribution : undefined, syncedAt: connected ? syncedAt : undefined };
+  return { kpis, connected, syncedAt: connected ? syncedAt : undefined };
 }
 
 /* ============================================================
@@ -314,7 +308,7 @@ export default function DashboardPage({ userRole }: DashboardPageProps) {
   const shouldReduceMotion = useReducedMotion() ?? false;
   const actions = actionsByRole[userRole];
   const { user, displayName } = useAuth();
-  const { kpis, connected, distribution, syncedAt } = useDashboard(userRole, user?.id);
+  const { kpis, connected, syncedAt } = useDashboard(userRole, user?.id);
   const lastSyncTime = syncedAt ? syncFormatter.format(syncedAt) : '—';
   const [notifications, setNotifications] = useState<Notice[]>([]);
   const recentActivity = notifications.slice(0, 3).map(row => ({
@@ -418,7 +412,7 @@ export default function DashboardPage({ userRole }: DashboardPageProps) {
           </div>
 
           <motion.div
-            className={`grid grid-cols-1 gap-6 sm:grid-cols-2 ${actions.length === 3 ? "xl:grid-cols-3" : "xl:grid-cols-4"}`}
+            className={`grid grid-cols-1 gap-6 sm:grid-cols-2 ${actions.length === 3 ? "xl:grid-cols-3" : ""}`}
             variants={staggerVariants}
             initial="hidden"
             animate="visible"
@@ -427,6 +421,7 @@ export default function DashboardPage({ userRole }: DashboardPageProps) {
               <motion.div key={action.title} variants={itemVariants}>
                 <Link
                   to={action.to}
+                  reloadDocument={action.to.startsWith('#')}
                   data-tone={action.tone}
                   className="action-card group flex min-h-[112px] items-center gap-4 p-4"
                 >
@@ -444,59 +439,21 @@ export default function DashboardPage({ userRole }: DashboardPageProps) {
           </motion.div>
         </section>
 
-        {/* ============ MAP + SIDE ============ */}
+        {/* ============ ASSISTANT + ACTIVITY ============ */}
         <section className="grid grid-cols-1 items-start gap-5 xl:grid-cols-12">
           <motion.article
+            id="assistant"
+            aria-label="مساعد إعمار الذكي"
             variants={sectionVariants}
-            className="dashboard-map-card p-4 sm:p-5 xl:col-span-7"
+            className="min-w-0 scroll-mt-24 xl:col-span-7"
           >
-            <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <div className="flex items-center gap-2">
-                  <div className="grid h-8 w-8 place-items-center rounded-lg bg-[#FAF3E8] text-[#6B3A1F]">
-                    <MapPinned className="h-4 w-4" />
-                  </div>
-                  <h2 className="text-lg font-bold text-[#2D1B0E]">صورة الأضرار على الخريطة</h2>
-                </div>
-                <p className="mt-1 text-xs text-[#6B4A2E]">توزيع جغرافي يضع الاحتياج في سياقه</p>
-              </div>
-              <Link
-                to="/map"
-                className="inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-bold text-[#6B3A1F] transition hover:bg-[#FAF3E8]"
-              >
-                عرض التفاصيل
-                <ArrowUpLeft className="h-3.5 w-3.5" />
-              </Link>
-            </div>
-            <div className="relative h-[400px] overflow-hidden rounded-xl ring-1 ring-[#E5D5BF]">
-              <MapView distribution={distribution} boundariesOnly={!connected} showThematicColors={connected} />
-              {connected && (
-                <div className="pointer-events-none absolute bottom-3 right-3 rounded-lg border border-[#E5D5BF] bg-white/90 px-3 py-2 text-[10px] text-[#6B4A2E] shadow-sm backdrop-blur-sm">
-                  <div className="flex items-center gap-2">
-                    <span className="h-2 w-2 rounded-full bg-[#B91C1C]" />
-                    أضرار جسيمة
-                  </div>
-                  <div className="mt-1 flex items-center gap-2">
-                    <span className="h-2 w-2 rounded-full bg-[#D97706]" />
-                    أضرار متوسطة
-                  </div>
-                  <div className="mt-1 flex items-center gap-2">
-                    <span className="h-2 w-2 rounded-full bg-[#65A30D]" />
-                    سليمة
-                  </div>
-                </div>
-              )}
-            </div>
+            <AIAssistantWidget key={user?.id} userId={user?.id} engineer={connected} />
           </motion.article>
 
-          <div className="space-y-5 xl:col-span-5">
-            <motion.article variants={sectionVariants} className="dashboard-map-card p-4">
-              <AIAssistantWidget />
-            </motion.article>
-
+          <div className="min-w-0 space-y-5 xl:col-span-5">
             <motion.article
               variants={sectionVariants}
-              className="dashboard-map-card p-5"
+              className="emaar-card p-5"
               aria-labelledby="recent-activity-title"
             >
               <div className="mb-5 flex items-center justify-between">
@@ -562,7 +519,7 @@ export default function DashboardPage({ userRole }: DashboardPageProps) {
 
             <motion.article
               variants={sectionVariants}
-              className="dashboard-map-card flex items-center justify-between gap-4 p-5"
+              className="emaar-card flex items-center justify-between gap-4 p-5"
               aria-label="حالة النظام"
             >
               <div className="flex items-center gap-3">

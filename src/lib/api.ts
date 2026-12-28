@@ -91,6 +91,26 @@ export async function request<T>(path: string, options: RequestInit = {}, protec
   return response.status === 204 ? undefined as T : response.json();
 }
 
+export type AssistantTurn = { role: 'user' | 'model'; content: string };
+export type ChartKind = 'bar' | 'line' | 'area' | 'pie' | 'donut';
+export type AssistantChart = {
+  type: ChartKind;
+  title: string;
+  rows: { label: string; value: number }[];
+};
+export type AssistantReply = {
+  reply: string;
+  source?: 'platform';
+  charts?: AssistantChart[];
+  context?: string;
+};
+
+export const askSmartAssistant = (message: string, history: AssistantTurn[] = [], signal?: AbortSignal, context?: string) =>
+  request<AssistantReply>(assessments + 'smart-assistant/', {
+    ...json({ message, history, context }),
+    signal,
+  });
+
 export const login = (username: string, password: string) =>
   request<Tokens>(accounts + 'login/', json({ username, password }), false).then(save);
 export const requestPasswordReset = (email: string) =>
