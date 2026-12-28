@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import CountUpModule from 'react-countup';
-import { motion, useReducedMotion, useScroll, useTransform } from 'framer-motion';
+import { motion, useReducedMotion } from 'framer-motion';
 import type { Variants } from 'framer-motion';
 import { useEffect, useRef, useState } from 'react';
 import { useAuth } from '../../contexts/AuthContext';
@@ -28,9 +28,9 @@ import {
   ScanSearch,
   ShieldCheck,
   Sparkles,
-  TrendingUp,
+  RefreshCw,
+  X,
   Wallet,
-  Zap,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import MainLayout from '../../components/layout/MainLayout';
@@ -68,28 +68,22 @@ const syncFormatter = new Intl.DateTimeFormat('ar-SY', {
 });
 
 /* ============================================================
-   KPIs — ألوان متوافقة مع لوحة "البني الخيالي"
+   مؤشرات لوحة التحكم
    ============================================================ */
 const cardStyles = [
   {
     label: 'الأضرار المقيّمة',
     key: 'total_damage' as const,
-    unit: 'ضرراً',
+    unit: 'أصلاً',
     icon: Building2,
-    detail: 'إجمالي الأضرار الموثّقة',
-    trendUp: true,
-    gradient: 'from-[#6B3A1F] to-[#B87333]',
-    glow: 'rgba(107, 58, 31, 0.35)',
+    detail: 'أصول صُنّفت بضرر طفيف أو كبير أو دمار كامل',
   },
   {
     label: 'المناطق المتضررة',
     key: 'affected_regions' as const,
     unit: 'منطقة',
     icon: MapPin,
-    detail: '',
-    trendUp: true,
-    gradient: 'from-[#8B4513] to-[#D2691E]',
-    glow: 'rgba(139, 69, 19, 0.35)',
+    detail: 'مناطق تضم أصولاً متضررة',
   },
   {
     label: 'المشاريع النشطة',
@@ -97,9 +91,6 @@ const cardStyles = [
     unit: 'مشروعاً',
     icon: HardHat,
     detail: 'جهود إعادة البناء مستمرة',
-    trendUp: true,
-    gradient: 'from-[#8B6F47] to-[#C4A77D]',
-    glow: 'rgba(139, 111, 71, 0.35)',
   },
   {
     label: 'الميزانية المقدّرة',
@@ -107,9 +98,6 @@ const cardStyles = [
     unit: 'مليار دولار',
     icon: Wallet,
     detail: 'تقدير الاحتياج الإجمالي',
-    trendUp: false,
-    gradient: 'from-[#3D2317] to-[#6B3A1F]',
-    glow: 'rgba(61, 35, 23, 0.35)',
   },
 ];
 
@@ -150,8 +138,8 @@ const visibleMetrics: Record<UserRole, Metric[]> = {
 
 const templates = [
   ...cardStyles,
-  { ...cardStyles[2], key: 'field_tasks_count' as const, label: 'المهام الميدانية', unit: '', detail: '', icon: CheckCircle2 },
-  { ...cardStyles[1], key: 'hazards_active' as const, label: 'المخاطر الأمنية', unit: '', detail: '', icon: ShieldCheck },
+  { ...cardStyles[2], key: 'field_tasks_count' as const, label: 'المهام الميدانية', unit: '', detail: 'المهام المسندة إلى حسابك', icon: CheckCircle2 },
+  { ...cardStyles[1], key: 'hazards_active' as const, label: 'المخاطر الأمنية', unit: '', detail: 'المخاطر التي لم تُزل بعد', icon: ShieldCheck },
 ];
 
 type Card = typeof templates[number] & { value?: number; trend: string };
@@ -163,22 +151,32 @@ function useDashboard(role: UserRole, userId?: string) {
   const connected = role === 'engineer';
   const [syncedAt, setSyncedAt] = useState<Date>();
 
+  const [revision, setRevision] = useState(0);
+  const [loadedRevision, setLoadedRevision] = useState(-1);
+  const loading = connected && loadedRevision !== revision;
+  const [failed, setFailed] = useState(false);
+
   useEffect(() => {
     if (!connected || !userId) return;
     let active = true;
-    getDashboard().then(data => {
+    Promise.allSettled([getDashboard(), getFieldTasks(userId)]).then(([summary, field]) => {
       if (!active) return;
-      setMetrics(data);
-      setSyncedAt(new Date());
-    }).catch(console.error);
-
-    getFieldTasks(userId).then(rows => {
+      if (summary.status === 'fulfilled') {
+        setMetrics(summary.value);
+        setSyncedAt(new Date());
+      }
+      if (field.status === 'fulfilled') {
         const counts = { pending: 0, in_progress: 0, completed: 0 };
-        for (const row of rows) counts[row.status]++;
-        if (active) setTasks(counts);
-      }).catch(console.error);
+        for (const row of field.value) counts[row.status]++;
+        setTasks(counts);
+      } else {
+        setTasks(undefined);
+      }
+      setFailed(summary.status === 'rejected' || field.status === 'rejected');
+      setLoadedRevision(revision);
+    });
     return () => { active = false; };
-  }, [connected, userId]);
+  }, [connected, userId, revision]);
 
   const kpis: Card[] = templates.filter(card => visibleMetrics[role].includes(card.key)).map(card => {
     let value = connected ? metrics?.[card.key] : undefined;
@@ -187,7 +185,7 @@ function useDashboard(role: UserRole, userId?: string) {
     let trend = '';
     if (connected && card.key === 'field_tasks_count' && tasks) {
       value = tasks.pending + tasks.in_progress + tasks.completed;
-      trend = 'بانتظار التنفيذ ' + tasks.pending;
+      trend = 'المسندة إليك · بانتظار التنفيذ ' + tasks.pending;
       detail = 'قيد التنفيذ ' + tasks.in_progress + ' · مكتملة ' + tasks.completed;
     }
     if (card.key === 'estimated_budget' && value !== undefined) {
@@ -197,7 +195,7 @@ function useDashboard(role: UserRole, userId?: string) {
     return { ...card, value, unit, detail, trend };
   });
 
-  return { kpis, connected, syncedAt: connected ? syncedAt : undefined };
+  return { kpis, connected, syncedAt, metrics, tasks, loading, failed, refresh: () => setRevision(n => n + 1) };
 }
 
 /* ============================================================
@@ -229,75 +227,52 @@ const itemVariants: Variants = {
 /* ============================================================
    Sub-components
    ============================================================ */
-function KpiCard({
-  kpi,
-  shouldReduceMotion,
-}: {
+function KpiCard({ kpi, shouldReduceMotion, metrics, tasks }: {
   kpi: Card;
-  index: number;
   shouldReduceMotion: boolean;
+  metrics?: Dashboard;
+  tasks?: TaskCounts;
 }) {
+  const dialog = useRef<HTMLDialogElement>(null);
   const Icon = kpi.icon;
-
+  const damage = metrics?.damage_distribution;
+  const breakdown: [string, number][] = kpi.key === 'total_damage' && damage
+    ? [['ضرر طفيف', damage.minor], ['ضرر كبير', damage.major], ['مدمّر', damage.destroyed]]
+    : kpi.key === 'field_tasks_count' && tasks
+      ? [['بانتظار التنفيذ', tasks.pending], ['قيد التنفيذ', tasks.in_progress], ['مكتملة', tasks.completed]]
+      : [];
+  const total = breakdown.reduce((sum, [, count]) => sum + count, 0);
+  const value = kpi.value === undefined ? '—' : kpi.value.toLocaleString('en-US', { maximumFractionDigits: 2 });
   return (
-    <motion.article
-      data-metric={kpi.key}
-      variants={itemVariants}
-      className="kpi-card group relative overflow-hidden p-5"
-      style={{ ['--glow' as string]: kpi.glow }}
-      whileHover={
-        shouldReduceMotion
-          ? undefined
-          : {
-              y: -6,
-              transition: { type: 'spring', stiffness: 300, damping: 20 },
-            }
-      }
-    >
-      {/* Glow blob */}
-      <div
-        className="pointer-events-none absolute -right-8 -top-8 h-32 w-32 rounded-full opacity-0 blur-2xl transition-opacity duration-500 group-hover:opacity-100"
-        style={{ background: kpi.glow }}
-      />
-
-      <div className="relative flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <p className="text-sm font-medium text-[#6B4A2E]">{kpi.label}</p>
-          <div className="mt-3 flex items-baseline gap-2">
-            <p className="text-3xl font-bold tracking-tight text-[#2D1B0E]">
-              {kpi.value === undefined ? '—' : <CountUp
-                decimals={Number.isInteger(kpi.value) ? 0 : 2}
-                end={kpi.value}
-                duration={shouldReduceMotion ? 0 : 1.8}
-                separator=","
-                useEasing
-              />}
-            </p>
-            <span className="text-xs text-[#96754F]">{kpi.unit}</span>
+    <motion.div data-metric={kpi.key} variants={itemVariants} className="metric-tile">
+      <button className="kpi-card" type="button" aria-haspopup="dialog" onClick={() => dialog.current?.showModal()}>
+        <span className="metric-icon"><Icon size={23} /></span>
+        <span className="metric-label">{kpi.label}</span>
+        <ArrowUpLeft className="metric-arrow" size={18} />
+        <span className="metric-number">
+          <b dir="ltr">{kpi.value === undefined || shouldReduceMotion ? value : (
+            <CountUp decimals={Number.isInteger(kpi.value) ? 0 : 2} end={kpi.value} duration={0.9} separator="," />
+          )}</b>
+          {kpi.value !== undefined && <span>{kpi.unit}</span>}
+        </span>
+        <span className="metric-caption">{kpi.value === undefined ? 'البيانات غير متاحة' : kpi.trend || kpi.detail}</span>
+      </button>
+      <dialog ref={dialog} className="metric-dialog m-auto bg-white p-6 text-ink" aria-labelledby={kpi.key + '-heading'}>
+        <div className="flex items-center gap-3">
+          <span className="metric-icon"><Icon size={22} /></span>
+          <h2 id={kpi.key + '-heading'} className="flex-1">{kpi.label}</h2>
+          <button type="button" className="rounded-full bg-canvas p-2" aria-label="إغلاق" onClick={() => dialog.current?.close()}><X size={18} /></button>
+        </div>
+        <p className="my-4 text-2xl font-bold">{kpi.value === undefined ? 'البيانات غير متاحة' : value + ' ' + kpi.unit}</p>
+        <p className="text-sm text-muted">{kpi.detail}</p>
+        {breakdown.map(([label, count]) => (
+          <div className="mt-4" key={label}>
+            <div className="flex justify-between text-sm"><span>{label}</span><b>{count.toLocaleString()}</b></div>
+            <progress aria-label={label} className="w-full" max={total || 1} value={count} />
           </div>
-          {kpi.trend && <div className="mt-2 inline-flex items-center gap-1 rounded-full bg-[#F5E6D3] px-2 py-0.5 text-[10px] font-bold text-[#6B3A1F]">
-            <TrendingUp
-              className={`h-3 w-3 ${kpi.trendUp ? '' : 'rotate-180 opacity-50'}`}
-            />
-            {kpi.trend}
-          </div>}
-        </div>
-
-        <div
-          className={`grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-gradient-to-br ${kpi.gradient} text-white shadow-lg ring-2 ring-white/80`}
-          style={{ boxShadow: `0 8px 24px ${kpi.glow}` }}
-        >
-          <Icon className="h-5 w-5" />
-        </div>
-      </div>
-
-      <p className="relative mt-4 border-t border-[#E5D5BF]/60 pt-3 text-xs text-[#96754F]">
-        {kpi.detail}
-      </p>
-
-      {/* Bottom accent bar */}
-      <div className={`absolute bottom-0 inset-x-0 h-[3px] bg-gradient-to-r ${kpi.gradient} opacity-0 transition-opacity duration-300 group-hover:opacity-100`} />
-    </motion.article>
+        ))}
+      </dialog>
+    </motion.div>
   );
 }
 
@@ -308,25 +283,24 @@ export default function DashboardPage({ userRole }: DashboardPageProps) {
   const shouldReduceMotion = useReducedMotion() ?? false;
   const actions = actionsByRole[userRole];
   const { user, displayName } = useAuth();
-  const { kpis, connected, syncedAt } = useDashboard(userRole, user?.id);
+  const { kpis, connected, syncedAt, metrics, tasks, loading, failed, refresh } = useDashboard(userRole, user?.id);
   const lastSyncTime = syncedAt ? syncFormatter.format(syncedAt) : '—';
   const [notifications, setNotifications] = useState<Notice[]>([]);
-  const recentActivity = notifications.slice(0, 3).map(row => ({
+  const [unreadOnly, setUnreadOnly] = useState(false);
+  const activityLabels: Record<string, string> = {
+    field_task_completed: 'اكتملت مهمة ميدانية',
+    project_created: 'مشروع جديد',
+    analysis_needed: 'طلب تحليل أضرار',
+    damage_report_received: 'تقرير أضرار جديد',
+  };
+  const recentActivity = notifications.filter(row => !unreadOnly || !row.is_read).slice(0, 3).map(row => ({
     id: row.id,
-    title: row.message_content,
-    detail: row.notification_type,
+    title: activityLabels[row.notification_type] ?? 'إشعار جديد',
+    detail: row.message_content,
     time: new Date(row.created_at).toLocaleString('ar-SY'),
     tone: /hazard|revision|budget/.test(row.notification_type) ? 'amber'
       : /approved|completed/.test(row.notification_type) ? 'green' : 'blue',
   }));
-
-  const heroRef = useRef<HTMLElement>(null);
-  const { scrollYProgress } = useScroll({
-    target: heroRef,
-    offset: ['start start', 'end start'],
-  });
-  const heroY = useTransform(scrollYProgress, [0, 1], [0, 60]);
-  const heroOpacity = useTransform(scrollYProgress, [0, 1], [1, 0.6]);
 
   return (
     <MainLayout userRole={userRole} onNotifications={connected ? setNotifications : undefined}>
@@ -337,62 +311,37 @@ export default function DashboardPage({ userRole }: DashboardPageProps) {
         variants={sectionVariants}
       >
         {/* ============ HERO ============ */}
-        <motion.section
-          ref={heroRef}
-          variants={sectionVariants}
-          style={shouldReduceMotion ? undefined : { y: heroY, opacity: heroOpacity }}
-          className="page-banner dashboard-hero"
-        >
-          {/* Decorative orbits */}
-          <div className="pointer-events-none absolute -left-12 -top-24 h-72 w-72 rounded-full border border-[#E8B67A]/20 bg-[#E8B67A]/5" />
-          <div className="pointer-events-none absolute -left-2 top-0 h-56 w-56 rounded-full border border-[#E8B67A]/10" />
-          <div className="pointer-events-none absolute -right-20 bottom-0 h-64 w-64 rounded-full bg-[#B87333]/10 blur-3xl" />
-
-          <div className="relative z-10 flex flex-col gap-7 md:flex-row md:items-end md:justify-between">
-            <div className="max-w-2xl">
-              <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-[#E8B67A]/60 bg-white/60 px-3 py-1.5 text-xs text-[#6B3A1F] backdrop-blur-sm">
-                <span className="dashboard-status-pulse h-1.5 w-1.5 rounded-full bg-[#6B7A4A]" />
-                مساحة إعمار · لوحة المتابعة
-              </div>
-              <h1 className="text-3xl font-bold leading-tight tracking-tight text-[#2D1B0E] sm:text-4xl">
-                مرحباً، {displayName} <span aria-hidden="true"></span>
-              </h1>
-              <p className="mt-3 max-w-xl text-sm leading-7 text-[#6B4A2E] sm:text-base">
-                {connected ? 'هنا تبدأ الخطوة التالية نحو إعادة البناء — إليك آخر مستجدات العمل اليوم.' : 'هذه اللوحة للعرض فقط، ولا تتصل بالبيانات المباشرة.'}
-              </p>
-            </div>
-
-            <div className="flex shrink-0 items-center gap-3 self-start rounded-xl border border-[#E8B67A]/60 bg-white/70 px-4 py-3 text-sm text-[#6B4A2E] shadow-sm backdrop-blur-sm md:self-auto">
-              <CalendarDays className="h-[18px] w-[18px] text-[#B87333]" />
-              <span>{currentDate}</span>
-            </div>
+        <motion.section variants={sectionVariants} className="page-banner">
+          <div className="hero-copy">
+            <div className="hero-date"><CalendarDays size={16} /> {currentDate}</div>
+            <h1>مرحباً، <bdi>{displayName}</bdi></h1>
+            <p>{connected ? 'تابع مؤشرات التعافي ومهامك الميدانية من مكان واحد.' : 'هذه اللوحة للعرض فقط، ولا تتصل بالبيانات المباشرة.'}</p>
+            <a href="#assistant" className="hero-assistant"><Sparkles size={17} /> اسأل إعمار الذكي <ArrowLeft size={16} /></a>
           </div>
         </motion.section>
 
         {/* ============ KPIs ============ */}
         <section aria-label="المؤشرات الرئيسية">
-          <div className="mb-4 flex items-end justify-between gap-4">
-            <div>
-              <p className="text-xs font-bold tracking-wide text-[#96754F]">الصورة العامة</p>
-              <h2 className="dashboard-heading mt-1 text-xl font-bold">مؤشرات التعافي</h2>
-            </div>
-            <span className="hidden items-center gap-1.5 text-xs text-[#96754F] sm:inline-flex">
-              <Zap className="h-3 w-3 text-[#B87333]" />
-              ملخص وطني
-            </span>
+          <div className="dashboard-section-title">
+            <h2>مؤشرات التعافي</h2>
+            {connected && <button type="button" onClick={refresh} disabled={loading} className="metrics-refresh">
+              <RefreshCw size={15} className={loading ? 'animate-spin' : ''} />
+              {loading ? 'جارٍ التحديث' : 'تحديث المؤشرات'}
+            </button>}
           </div>
-
+          {connected && failed && <p role="alert" className="mb-3 text-sm text-negative">تعذّر تحديث بعض المؤشرات. حاول مجدداً.</p>}
           <motion.div
-            className="grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-4"
+            className="metrics-grid"
             variants={staggerVariants}
             initial="hidden"
             animate="visible"
           >
-            {kpis.map((kpi, i) => (
+            {kpis.map(kpi => (
               <KpiCard
                 key={kpi.label}
                 kpi={kpi}
-                index={i}
+                metrics={metrics}
+                tasks={tasks}
                 shouldReduceMotion={shouldReduceMotion}
               />
             ))}
@@ -401,18 +350,12 @@ export default function DashboardPage({ userRole }: DashboardPageProps) {
 
         {/* ============ QUICK ACTIONS ============ */}
         <section aria-labelledby="quick-actions-title">
-          <div className="mb-4 flex items-end justify-between gap-4">
-            <div>
-              <p className="text-xs font-bold tracking-wide text-[#96754F]">ابدأ الآن</p>
-              <h2 id="quick-actions-title" className="mt-1 text-xl font-bold text-[#2D1B0E]">
-                إجراءات سريعة
-              </h2>
-            </div>
-            <span className="hidden text-xs text-[#96754F] sm:inline">اختصارات لمساحة عملك</span>
+          <div className="dashboard-section-title">
+            <h2 id="quick-actions-title">إجراءات سريعة</h2>
           </div>
 
           <motion.div
-            className={`grid grid-cols-1 gap-6 sm:grid-cols-2 ${actions.length === 3 ? "xl:grid-cols-3" : ""}`}
+            className={`grid grid-cols-1 gap-6 sm:grid-cols-2 ${actions.length === 3 ? "md:grid-cols-3" : ""}`}
             variants={staggerVariants}
             initial="hidden"
             animate="visible"
@@ -423,16 +366,16 @@ export default function DashboardPage({ userRole }: DashboardPageProps) {
                   to={action.to}
                   reloadDocument={action.to.startsWith('#')}
                   data-tone={action.tone}
-                  className="action-card group flex min-h-[112px] items-center gap-4 p-4"
+                  className="action-card group flex min-h-[98px] items-center gap-4 p-4"
                 >
-                  <div className="grid h-12 w-12 shrink-0 place-items-center rounded-[15px] bg-[#FAF3E8] shadow-sm ring-1 ring-[#E5D5BF] transition-transform duration-300 group-hover:scale-110 group-hover:rotate-3">
-                    <action.icon className="h-5 w-5 text-[#6B3A1F]" />
+                  <div className="grid h-12 w-12 shrink-0 place-items-center rounded-[15px] bg-brand-soft shadow-sm ring-1 ring-[#E5D5BF] transition-transform duration-300 group-hover:scale-110 group-hover:rotate-3">
+                    <action.icon className="h-5 w-5 text-brand" />
                   </div>
                   <div className="min-w-0 flex-1">
-                    <h3 className="text-sm font-bold text-[#2D1B0E]">{action.title}</h3>
-                    <p className="mt-1 text-xs leading-5 text-[#6B4A2E]">{action.description}</p>
+                    <h3 className="text-sm font-bold text-ink">{action.title}</h3>
+                    <p className="mt-1 text-xs leading-5 text-muted">{action.description}</p>
                   </div>
-                  <ArrowUpLeft className="h-4 w-4 shrink-0 text-[#96754F] transition-transform duration-300 group-hover:-translate-x-1 group-hover:-translate-y-1" />
+                  <ArrowUpLeft className="h-4 w-4 shrink-0 text-muted transition-transform duration-300 group-hover:-translate-x-1 group-hover:-translate-y-1" />
                 </Link>
               </motion.div>
             ))}
@@ -458,12 +401,14 @@ export default function DashboardPage({ userRole }: DashboardPageProps) {
             >
               <div className="mb-5 flex items-center justify-between">
                 <div>
-                  <p className="text-xs font-bold tracking-wide text-[#96754F]">ما يحدث الآن</p>
-                  <h2 id="recent-activity-title" className="mt-1 text-lg font-bold text-[#2D1B0E]">
+                  <p className="text-xs font-bold tracking-wide text-muted">ما يحدث الآن</p>
+                  <h2 id="recent-activity-title" className="mt-1 text-lg font-bold text-ink">
                     النشاط الأخير
                   </h2>
                 </div>
-                <div className="grid h-9 w-9 place-items-center rounded-xl bg-[#FAF3E8] text-[#6B3A1F]">
+                {connected && <button type="button" className="activity-toggle" aria-pressed={unreadOnly}
+                  onClick={() => setUnreadOnly(value => !value)}>غير المقروءة</button>}
+                <div className="grid h-9 w-9 place-items-center rounded-xl bg-brand-soft text-brand">
                   <Activity className="h-[18px] w-[18px]" />
                 </div>
               </div>
@@ -474,12 +419,13 @@ export default function DashboardPage({ userRole }: DashboardPageProps) {
                 initial={shouldReduceMotion ? false : 'hidden'}
                 animate="visible"
               >
+                {connected && !recentActivity.length && <li className="bg-white text-sm text-muted">{unreadOnly ? 'لا توجد إشعارات غير مقروءة.' : 'لا يوجد نشاط حديث.'}</li>}
                 {!connected && <li className="text-sm text-muted">النشاط المباشر غير متصل لهذا الدور.</li>}
                 {connected && recentActivity.map((item) => {
                   const toneClasses: Record<string, string> = {
-                    green: 'bg-[#6B7A4A]',
+                    green: 'bg-[#009579]',
                     amber: 'bg-[#D4A05A]',
-                    blue: 'bg-[#4A6372]',
+                    blue: 'bg-[#3374dd]',
                   };
                   return (
                     <motion.li
@@ -487,15 +433,15 @@ export default function DashboardPage({ userRole }: DashboardPageProps) {
                       variants={itemVariants}
                       className="relative flex gap-3"
                     >
-                      <div className="relative z-10 grid h-8 w-8 shrink-0 place-items-center rounded-full border-[3px] border-white bg-[#FAF3E8] shadow-sm">
+                      <div className="relative z-10 grid h-8 w-8 shrink-0 place-items-center rounded-full border-[3px] border-white bg-brand-soft shadow-sm">
                         <span className={`h-2 w-2 rounded-full ${toneClasses[item.tone]}`} />
                       </div>
                       <div className="min-w-0 flex-1 pb-1">
                         <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
-                          <h3 className="text-sm font-bold text-[#2D1B0E]">{item.title}</h3>
-                          <span className="shrink-0 text-[10px] text-[#96754F]">{item.time}</span>
+                          <h3 className="text-sm font-bold text-ink">{item.title}</h3>
+                          <span className="shrink-0 text-[10px] text-muted">{item.time}</span>
                         </div>
-                        <p className="mt-1 text-xs text-[#6B4A2E]">{item.detail}</p>
+                        <p className="mt-1 text-xs leading-5 text-muted">{item.detail}</p>
                       </div>
                     </motion.li>
                   );
@@ -510,7 +456,7 @@ export default function DashboardPage({ userRole }: DashboardPageProps) {
                     ? '/field-tasks'
                     : '/projects'
                 }
-                className="group mt-4 inline-flex items-center gap-1.5 border-t border-[#E5D5BF] pt-3 text-xs font-bold text-[#6B3A1F] transition hover:text-[#B87333]"
+                className="group mt-4 inline-flex items-center gap-1.5 border-t border-line pt-3 text-xs font-bold text-brand transition hover:text-brand-deep"
               >
                 استعرض المزيد
                 <ArrowLeft className="h-3.5 w-3.5 transition-transform group-hover:-translate-x-1" />
@@ -523,20 +469,20 @@ export default function DashboardPage({ userRole }: DashboardPageProps) {
               aria-label="حالة النظام"
             >
               <div className="flex items-center gap-3">
-                <div className="grid h-11 w-11 shrink-0 place-items-center rounded-[14px] bg-[#FAF3E8] text-[#6B3A1F]">
+                <div className="grid h-11 w-11 shrink-0 place-items-center rounded-[14px] bg-brand-soft text-brand">
                   <BellRing className="h-5 w-5" />
                 </div>
                 <div>
-                  <h2 className="text-sm font-bold text-[#2D1B0E]">حالة النظام</h2>
-                  <p className="mt-1 flex items-center gap-2 text-xs text-[#6B4A2E]">
-                    <span className="dashboard-status-pulse h-2 w-2 rounded-full bg-[#6B7A4A]" />
-                    {syncedAt ? 'جميع الأنظمة تعمل' : '—'}
+                  <h2 className="text-sm font-bold text-ink">حالة النظام</h2>
+                  <p className="mt-1 flex items-center gap-2 text-xs text-muted">
+                    <span className="dashboard-status-pulse h-2 w-2 rounded-full bg-[#009579]" />
+                    {connected && failed ? 'تحديث غير مكتمل' : syncedAt ? 'تمت المزامنة' : '—'}
                   </p>
                 </div>
               </div>
               <div className="text-left">
-                <p className="text-[10px] text-[#96754F]">آخر مزامنة</p>
-                <p className="mt-1 inline-flex items-center gap-1 text-xs font-bold text-[#6B3A1F]">
+                <p className="text-[10px] text-muted">آخر مزامنة</p>
+                <p className="mt-1 inline-flex items-center gap-1 text-xs font-bold text-brand">
                   <Clock3 className="h-3 w-3" />
                   {lastSyncTime}
                 </p>

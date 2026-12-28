@@ -2,9 +2,9 @@
 .emaar-shell { isolation: isolate; background: var(--color-canvas); }
 .emaar-sidebar {
   height: 100dvh;
-  background: linear-gradient(170deg, #50372b, var(--emaar-sidebar) 48%, #2c201c);
+  background: linear-gradient(170deg, #103d57, var(--emaar-sidebar) 48%, #07172d);
   border-inline-end: 1px solid #ffffff16;
-  scrollbar-color: #977965 transparent;
+  scrollbar-color: #44748c transparent;
 }
 .sidebar-brand {
   min-height: 76px;
@@ -18,14 +18,14 @@
   height: 40px;
   border-radius: 12px;
   color: var(--copper-light);
-  border: 1px solid #ffc89745;
-  background: #e89c5820;
+  border: 1px solid #ffcea452;
+  background: #ee913c33;
 }
 .sidebar-brand-copy strong { font: 800 1.4rem/1.4 var(--font-heading); }
-.sidebar-brand-copy span, .sidebar-footer p + p { color: #e6d3c3; font-size: .75rem; }
+.sidebar-brand-copy span, .sidebar-footer p + p { color: #c1dcf0; font-size: .75rem; }
 .sidebar-section-label {
   padding: 8px 14px;
-  color: #dcc1aa;
+  color: #96bcd4;
   font-size: .75rem;
   font-weight: 500;
 }
@@ -38,12 +38,12 @@
   border-radius: var(--radius-lg);
   transition: background var(--ease-ui), color var(--ease-ui);
 }
-.sidebar-link-idle { color: #f6ede4; }
+.sidebar-link-idle { color: #edf7ff; }
 .sidebar-link-idle:hover { background: #ffffff0f; color: white; }
 .sidebar-link-active {
-  background: linear-gradient(100deg, #ebab7221, #ebab723d);
-  border-color: #f9be8430;
-  color: #ffe2bc;
+  background: linear-gradient(105deg, #086881, #007968);
+  border-color: #4dddc45c;
+  color: #ffffff;
   font-weight: 700;
 }
 .sidebar-link-active .grid { background: none; }
@@ -51,10 +51,10 @@
 .sidebar-footer > .inline-flex {
   width: fit-content;
   font-size: .75rem;
-  color: #ffe2bc;
-  background: #f2b77f16;
+  color: #ffffff;
+  background: #42ddc321;
   box-shadow: none;
-  border: 1px solid #f2b77f30;
+  border: 1px solid #42ddc347;
 }
 .sidebar-footer button { min-height: 36px; }
 .sidebar-compact .sidebar-brand { padding-inline: 5px; gap: 2px; }
@@ -85,7 +85,7 @@
 }
 .topbar button.max-w-md:hover { background: white; border-color: var(--control-line); }
 .topbar kbd { background: white; color: var(--color-muted); border-color: var(--color-line); }
-.topbar .topbar-meta + div { color: var(--color-positive); background: #eff6ef; border-color: #dbe8da; }
+.topbar .topbar-meta + div { color: var(--color-positive); background: #d4f7e9; border-color: #b4ead7; }
 .topbar .topbar-meta + div + div button > span.absolute { box-shadow: 0 0 0 2px white; }
 .topbar .origin-top-left { background: white; max-height: calc(100dvh - 90px); overflow-y: auto; box-shadow: var(--shadow-lg); }
 .topbar .origin-top-left button:hover { background: var(--surface-tint); }
@@ -114,53 +114,99 @@
 .emaar-content .page-banner {
   position: relative;
   isolation: isolate;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  display: grid;
+  align-items: center;
+  min-height: clamp(214px, 17vw, 248px);
   border-radius: var(--radius-2xl);
-  padding: clamp(20px, 2.1vw, 32px);
-  background: var(--masthead);
-  box-shadow: var(--shadow-md);
+  padding: clamp(22px, 2.4vw, 36px);
+  background: linear-gradient(110deg, #082c43 40%, #0b4562 75%, #09304f);
+  box-shadow: 0 10px 24px #082c4326;
   color: white;
 }
-.emaar-content .page-banner::before {
+.page-banner::before {
   content: "";
   position: absolute;
-  inset: 0;
-  background: var(--city) left bottom / auto 98% no-repeat;
-  opacity: .31;
+  inset: 0 auto 0 0;
+  width: 63%;
+  z-index: -1;
+  background: url('../assets/rebuilding.svg') left bottom / cover no-repeat;
+  mask-image: linear-gradient(to right, black 46%, transparent 89%);
   pointer-events: none;
-  mask-image: linear-gradient(to right, #000 10%, transparent 68%);
 }
-.page-banner { overflow: hidden; overflow-wrap: anywhere; }
-.page-banner::before { z-index: -1; }
-.page-banner > .pointer-events-none { display: none; }
+.hero-copy { width: 49%; min-width: 0; }
+.hero-copy > div:has(> h1) + :not(dialog) { margin-top: 20px; }
+.hero-copy > div:has(> h1) + .flex { flex-wrap: wrap; }
+.hero-date, .hero-copy > div > :is(p,span,div):has(+ h1):not(.flex-wrap) {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: .86rem;
+  font-weight: 700;
+  color: #b7fcf1;
+  margin-bottom: 10px;
+  background: none;
+  padding: 0;
+  border: none;
+}
+.hero-copy :has(+ h1) > svg { color: inherit; }
 .emaar-content .page-banner h1 { color: white; margin-block: 0; line-height: 1.5; }
+.hero-copy bdi { color: #ffcf84; }
 .emaar-content .page-banner h1 + p {
   margin-top: .375rem;
-  color: #fcecdf;
+  color: #e2f5ff;
   font-size: .95rem;
   line-height: 1.75;
 }
-.page-banner :is(.text-slate-300,.text-amber-300,.text-\[\#E8B67A\]) { color: var(--copper-light); }
-.emaar-content .page-banner button:is(.bg-\[\#B87333\],.bg-gradient-to-l,.bg-gradient-to-r) {
-  background: #fff5e8;
-  color: var(--color-brand-deep);
-  box-shadow: var(--shadow-sm);
+.hero-assistant { margin-top: 20px; }
+.hero-assistant svg:last-child { margin-inline-start: 10px; }
+.page-banner :is(.hero-assistant, .hero-copy > button, .hero-copy > div > button) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: #ffbf65;
+  color: #152b42;
+  font-size: .9rem;
+  font-weight: 700;
+  padding: 10px 16px;
+  min-height: 44px;
+  width: fit-content;
+  max-width: 100%;
+  border: 0;
+  border-radius: 12px;
+  box-shadow: 0 4px 14px #051e3455;
+  transition: background var(--ease-ui), transform var(--ease-ui);
 }
-.page-banner button:hover { border-color: #fff9; }
-.dashboard-hero .backdrop-blur-sm { background: #ffffff17; border-color: #ffffff42; color: white; }
-.dashboard-hero .backdrop-blur-sm svg { color: var(--copper-light); }
-.dashboard-hero .dashboard-status-pulse { background: #c2d799; }
-.dashboard-heading { color: var(--color-ink); }
-.dashboard-premium .grid:has(> .kpi-card) { grid-template-columns: repeat(auto-fit,minmax(min(204px,100%),1fr)); gap: 16px; }
-.dashboard-premium .kpi-card .grid { box-shadow: none; border-radius: var(--radius-xl); }
-.dashboard-premium .kpi-card .text-3xl { font-size: 2rem; line-height: 1.25; font-variant-numeric: tabular-nums; }
-.dashboard-premium .action-card .grid { border-radius: var(--radius-lg); }
+.page-banner :is(.hero-assistant, .hero-copy > button, .hero-copy > div > button):hover {
+  background: #ffdb96;
+}
+.page-banner .hero-copy > div > button + button:not(.bg-gradient-to-l),
+.page-banner .hero-copy > div > button:has(+ button.bg-gradient-to-l) {
+  background: #ffffff19;
+  color: white;
+  box-shadow: inset 0 0 0 1px #ffffff57;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .hero-assistant:hover { transform: translateY(-2px); }
+}
+@media (width < 48rem) {
+  .emaar-content .page-banner { padding: 20px 18px 125px; }
+  .page-banner::before {
+    width: 100%;
+    height: 156px;
+    top: auto;
+    background-size: 100% auto;
+    mask-image: linear-gradient(to top, black 42%, transparent 81%);
+  }
+  .hero-copy { width: 100%; }
+  .hero-assistant, .hero-copy > div:has(> h1) + :not(dialog) { margin-top: 12px; }
+}
 .dashboard-timeline::before { content: ''; position: absolute; inset: 12px 15px 20px auto; width: 1px; background: var(--color-line); }
 .dashboard-status-pulse { box-shadow: 0 0 0 4px #54764018; }
 @media (width < 40rem) {
   .emaar-content { padding-inline: 12px; padding-top: 16px; }
-  .emaar-content .page-banner { padding: 18px; }
-  .emaar-content .page-banner::before { opacity: .16; }
-  .emaar-content .page-banner > .flex { gap: 16px; }
   .emaar-content :is(.space-y-6,.space-y-8) > :not(:last-child) { margin-block-end: 16px; }
   .emaar-content .grid.gap-6 { gap: 14px; }
   .emaar-content .grid.grid-cols-2.gap-4 { gap: 10px; }
@@ -186,13 +232,6 @@
 .topbar .notice-list > button > span:last-child > .block.mt-0\.5 {
   white-space: normal;
   overflow-wrap: anywhere;
-}
-.emaar-content .dashboard-premium .kpi-card { padding: 20px; }
-.dashboard-premium .grid:has(.action-card) { gap: 16px; }
-.dashboard-premium .action-card { gap: 12px; }
-@media (width >= 80rem) and (width < 92rem) {
-  .dashboard-premium .action-card { padding: 14px; gap: 8px; }
-  .dashboard-premium .action-card .grid { width: 38px; height: 38px; }
 }
 @media (width < 48rem) {
   .emaar-content .flex-wrap > .relative.flex-1:has(> input) { flex-basis: 100%; }

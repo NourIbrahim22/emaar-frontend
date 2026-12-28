@@ -217,7 +217,7 @@ export default function KPIsSummaryPage({ userRole }: KPIsSummaryPageProps) {
           animate={{ opacity: 1, y: 0 }}
           className="page-banner"
         >
-          <div className="flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
+          <div className="hero-copy">
             <div>
               <p className="text-xs font-bold text-[#E8B67A]">مؤشرات المنصة</p>
               <h1 className="mt-2 text-3xl font-black">ملخص المؤشرات الوطني</h1>

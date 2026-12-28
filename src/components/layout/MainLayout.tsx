@@ -110,7 +110,7 @@ export default function MainLayout({ children, userRole, onNotifications }: Main
       {/* Skip link */}
       <a
         href="#main-content"
-        className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:right-4 focus:z-[100] focus:rounded-lg focus:bg-[#6B3A1F] focus:px-4 focus:py-2 focus:text-white focus:shadow-lg"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:right-4 focus:z-[100] focus:rounded-lg focus:bg-brand-deep focus:px-4 focus:py-2 focus:text-white focus:shadow-lg"
       >
         تخطَّ إلى المحتوى الرئيسي
       </a>
@@ -180,7 +180,7 @@ export default function MainLayout({ children, userRole, onNotifications }: Main
             exit={{ opacity: 0, scale: 0.8, y: 20 }}
             transition={{ type: 'spring', stiffness: 300, damping: 24 }}
             onClick={scrollToTop}
-            className="group fixed bottom-6 left-6 z-30 grid h-12 w-12 place-items-center rounded-full bg-gradient-to-br from-[#6B3A1F] to-[#B87333] text-white shadow-lg shadow-[#6B3A1F]/30 transition-shadow hover:shadow-xl"
+            className="group fixed bottom-6 left-6 z-30 grid h-12 w-12 place-items-center rounded-full bg-gradient-to-br from-brand-deep to-brand text-white shadow-lg shadow-brand-deep/30 transition-shadow hover:shadow-xl"
             aria-label="العودة إلى الأعلى"
             whileHover={shouldReduceMotion ? undefined : { scale: 1.08 }}
             whileTap={shouldReduceMotion ? undefined : { scale: 0.95 }}

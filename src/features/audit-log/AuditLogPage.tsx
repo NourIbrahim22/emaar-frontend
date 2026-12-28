@@ -206,8 +206,7 @@ export default function AuditLogPage({ userRole }: AuditLogPageProps) {
           transition={{ duration: reduceMotion ? 0 : 0.35 }}
           className="page-banner"
         >
-          <div className="pointer-events-none absolute -left-12 -top-24 h-64 w-64 rounded-full bg-amber-300/10 blur-3xl" />
-          <div className="relative flex flex-col justify-between gap-6 sm:flex-row sm:items-end">
+          <div className="hero-copy">
             <div>
               <p className="mb-2 flex items-center gap-2 text-xs font-bold text-amber-300"><ShieldCheck className="h-4 w-4" /> الحوكمة وسلامة العمليات</p>
               <h1 className="text-3xl font-black tracking-tight sm:text-4xl">سجل التدقيق</h1>

@@ -272,10 +272,8 @@ export default function FieldTasksPage({ userRole }: FieldTasksPageProps) {
           variants={itemVariants}
           className="page-banner"
         >
-          <div className="pointer-events-none absolute -left-12 -top-20 h-56 w-56 rounded-full bg-[#B87333]/25 blur-3xl" />
-          <div className="pointer-events-none absolute -bottom-16 right-10 h-48 w-48 rounded-full bg-[#E8B67A]/15 blur-3xl" />
 
-          <div className="relative flex flex-wrap items-end justify-between gap-5">
+          <div className="hero-copy">
             <div>
               <span className="mb-3 inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-1.5 text-xs font-semibold text-[#E8B67A]">
                 <Navigation className="h-4 w-4" />

@@ -18,8 +18,10 @@ export default function MapPage({ userRole }: MapPageProps) {
     <MainLayout userRole={userRole}>
       <div className="map-page space-y-6">
         <div className="page-banner">
-          <h1>الخريطة التفاعلية</h1>
-          <p className="text-slate-500 mt-1">{connected ? 'استعرض الأضرار حسب المحافظة والمنطقة والناحية' : 'استعرض حدود المناطق دون بيانات مباشرة.'}</p>
+          <div className="hero-copy">
+            <h1>الخريطة التفاعلية</h1>
+            <p>{connected ? 'استعرض الأضرار حسب المحافظة والمنطقة والناحية' : 'استعرض حدود المناطق دون بيانات مباشرة.'}</p>
+          </div>
         </div>
 
         <MapView

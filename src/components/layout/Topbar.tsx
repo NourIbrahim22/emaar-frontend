@@ -63,7 +63,7 @@ interface Notification {
 }
 
 const TONE_STYLES: Record<NotifTone, { bg: string; icon: typeof CheckCircle2 }> = {
-  success: { bg: 'bg-[#6B7A4A]/15 text-[#6B7A4A]', icon: CheckCircle2 },
+  success: { bg: 'bg-olive/15 text-olive', icon: CheckCircle2 },
   warning: { bg: 'bg-amber-500/15 text-amber-600', icon: AlertTriangle },
   info: { bg: 'bg-[#4A6372]/15 text-[#4A6372]', icon: Info },
 };
@@ -230,10 +230,10 @@ export default function Topbar({ onOpenMobileMenu, onNotifications }: TopbarProp
           </div>
 
           {/* Live sync indicator */}
-          <div className="hidden items-center gap-1.5 rounded-full border border-[#6B7A4A]/40 bg-[#6B7A4A]/10 px-2.5 py-1 text-[10px] font-bold text-[#91A66E] xl:flex">
+          <div className="hidden items-center gap-1.5 rounded-full border border-olive/40 bg-olive/10 px-2.5 py-1 text-[10px] font-bold text-emerald-500 xl:flex">
             <span className="relative flex h-1.5 w-1.5">
-              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#91A66E] opacity-60" />
-              <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-[#91A66E]" />
+              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-500 opacity-60" />
+              <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-emerald-500" />
             </span>
             متصل
           </div>
@@ -251,7 +251,7 @@ export default function Topbar({ onOpenMobileMenu, onNotifications }: TopbarProp
                 <motion.span
                   initial={{ scale: 0 }}
                   animate={{ scale: 1 }}
-                  className="absolute -right-0.5 -top-0.5 grid h-4 min-w-[16px] place-items-center rounded-full bg-gradient-to-br from-red-500 to-red-600 px-1 text-[9px] font-bold text-white ring-2 ring-[#2D1B0E]"
+                  className="absolute -right-0.5 -top-0.5 grid h-4 min-w-[16px] place-items-center rounded-full bg-gradient-to-br from-red-500 to-red-600 px-1 text-[9px] font-bold text-white ring-2 ring-ink"
                 >
                   {unreadCount}
                 </motion.span>
@@ -265,14 +265,14 @@ export default function Topbar({ onOpenMobileMenu, onNotifications }: TopbarProp
                   animate={{ opacity: 1, y: 0, scale: 1 }}
                   exit={{ opacity: 0, y: -8, scale: 0.98 }}
                   transition={{ type: 'spring', stiffness: 300, damping: 26 }}
-                  className="absolute left-0 top-full mt-2 w-[min(90vw,380px)] origin-top-left overflow-hidden rounded-2xl border border-[#E5D5BF] bg-[#FAF3E8] shadow-2xl"
+                  className="absolute left-0 top-full mt-2 w-[min(90vw,380px)] origin-top-left overflow-hidden rounded-2xl border border-line bg-canvas shadow-2xl"
                   role="dialog"
                   aria-label="الإشعارات"
                 >
                   {/* Header */}
-                  <div className="flex items-center justify-between border-b border-[#E5D5BF] px-4 py-3">
+                  <div className="flex items-center justify-between border-b border-line px-4 py-3">
                     <div>
-                      <h3 className="text-sm font-bold text-[#2D1B0E]">
+                      <h3 className="text-sm font-bold text-ink">
                         الإشعارات
                       </h3>
                       <p className="text-[10px] text-[#96754F]">
@@ -284,7 +284,7 @@ export default function Topbar({ onOpenMobileMenu, onNotifications }: TopbarProp
                     {unreadCount > 0 && (
                       <button
                         onClick={markAllRead}
-                        className="flex items-center gap-1 rounded-md px-2 py-1 text-[10px] font-bold text-[#6B3A1F] transition hover:bg-[#E5D5BF]/50"
+                        className="flex items-center gap-1 rounded-md px-2 py-1 text-[10px] font-bold text-brand-deep transition hover:bg-line/50"
                       >
                         <CheckCheck className="h-3 w-3" />
                         تعليم الكل
@@ -302,7 +302,7 @@ export default function Topbar({ onOpenMobileMenu, onNotifications }: TopbarProp
                           type="button"
                           key={n.id}
                           onClick={() => n.unread && read(n.id)}
-                          className={`flex gap-3 border-b border-[#E5D5BF]/50 px-4 py-3 transition hover:bg-white/60 ${
+                          className={`flex gap-3 border-b border-line/50 px-4 py-3 transition hover:bg-white/60 ${
                             n.unread ? 'bg-white/40' : ''
                           }`}
                         >
@@ -313,14 +313,14 @@ export default function Topbar({ onOpenMobileMenu, onNotifications }: TopbarProp
                           </span>
                           <span className="min-w-0 flex-1">
                             <span className="flex items-start justify-between gap-2">
-                              <span className="truncate text-xs font-bold text-[#2D1B0E]">
+                              <span className="truncate text-xs font-bold text-ink">
                                 {n.title}
                               </span>
                               {n.unread && (
-                                <span className="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-[#B87333]" />
+                                <span className="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-brand" />
                               )}
                             </span>
-                            <span className="block mt-0.5 truncate text-[11px] text-[#6B4A2E]">
+                            <span className="block mt-0.5 truncate text-[11px] text-muted">
                               {n.detail}
                             </span>
                             <span className="block mt-1 text-[10px] text-[#96754F]">
@@ -338,7 +338,7 @@ export default function Topbar({ onOpenMobileMenu, onNotifications }: TopbarProp
                       setNotifOpen(false);
                       navigate('/notifications');
                     }}
-                    className="block w-full bg-[#FAF3E8] px-4 py-2.5 text-center text-xs font-bold text-[#6B3A1F] transition hover:bg-[#E5D5BF]/40"
+                    className="block w-full bg-canvas px-4 py-2.5 text-center text-xs font-bold text-brand-deep transition hover:bg-line/40"
                   >
                     عرض كل الإشعارات
                   </button>
@@ -358,7 +358,7 @@ export default function Topbar({ onOpenMobileMenu, onNotifications }: TopbarProp
               aria-expanded={avatarOpen}
               aria-label="قائمة المستخدم"
             >
-              <div className="grid h-9 w-9 place-items-center rounded-full bg-gradient-to-br from-[#B87333] to-[#6B3A1F] text-sm font-bold text-white shadow-md ring-2 ring-white/20">
+              <div className="grid h-9 w-9 place-items-center rounded-full bg-gradient-to-br from-[#008579] to-[#13488a] text-sm font-bold text-white shadow-md ring-2 ring-white/20">
                 {displayName.slice(0, 1)}
               </div>
               <span className="hidden text-xs font-bold text-[#FAF3E8] sm:inline">
@@ -378,12 +378,12 @@ export default function Topbar({ onOpenMobileMenu, onNotifications }: TopbarProp
                   animate={{ opacity: 1, y: 0, scale: 1 }}
                   exit={{ opacity: 0, y: -8, scale: 0.98 }}
                   transition={{ type: 'spring', stiffness: 300, damping: 26 }}
-                  className="absolute left-0 top-full mt-2 w-64 origin-top-left overflow-hidden rounded-2xl border border-[#E5D5BF] bg-[#FAF3E8] shadow-2xl"
+                  className="absolute left-0 top-full mt-2 w-64 origin-top-left overflow-hidden rounded-2xl border border-line bg-canvas shadow-2xl"
                   role="menu"
                 >
                   {/* User info */}
-                  <div className="border-b border-[#E5D5BF] bg-gradient-to-br from-[#FAF3E8] to-[#F5E6D3] px-4 py-3">
-                    <p className="text-sm font-bold text-[#2D1B0E]">
+                  <div className="border-b border-line bg-gradient-to-br from-brand-soft to-canvas px-4 py-3">
+                    <p className="text-sm font-bold text-ink">
                       {displayName}
                     </p>
                     <p className="text-[11px] text-[#96754F]">
@@ -416,7 +416,7 @@ export default function Topbar({ onOpenMobileMenu, onNotifications }: TopbarProp
                       trailing={
                         <span
                           className={`relative h-4 w-7 rounded-full transition ${
-                            dark ? 'bg-[#B87333]' : 'bg-[#E5D5BF]'
+                            dark ? 'bg-brand' : 'bg-line'
                           }`}
                         >
                           <motion.span
@@ -437,7 +437,7 @@ export default function Topbar({ onOpenMobileMenu, onNotifications }: TopbarProp
                     />
                   </div>
 
-                  <div className="border-t border-[#E5D5BF] p-1.5">
+                  <div className="border-t border-line p-1.5">
                     <MenuItem
                       icon={LogOut}
                       label="تسجيل الخروج"
@@ -481,7 +481,7 @@ function MenuItem({
       className={`flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm transition ${
         danger
           ? 'text-red-600 hover:bg-red-50'
-          : 'text-[#2D1B0E] hover:bg-[#E5D5BF]/50'
+          : 'text-ink hover:bg-line/50'
       }`}
     >
       <Icon className="h-4 w-4 shrink-0" />
@@ -517,7 +517,7 @@ function CommandPalette({
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.96, y: -20 }}
             transition={{ type: 'spring', stiffness: 320, damping: 28 }}
-            className="fixed left-1/2 top-[12vh] z-[90] w-[min(92vw,640px)] -translate-x-1/2 overflow-hidden rounded-2xl bg-[#FAF3E8] shadow-2xl ring-1 ring-[#E5D5BF]"
+            className="fixed left-1/2 top-[12vh] z-[90] w-[min(92vw,640px)] -translate-x-1/2 overflow-hidden rounded-2xl bg-canvas shadow-2xl ring-1 ring-line"
             role="dialog"
             aria-modal="true"
             aria-label="بحث"

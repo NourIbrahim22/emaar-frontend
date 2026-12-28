@@ -245,8 +245,7 @@ export default function ProjectDetailsPage({ userRole }: ProjectDetailsPageProps
           </nav>
 
           <div className="page-banner">
-            <div className="pointer-events-none absolute -left-10 -top-20 h-48 w-48 rounded-full bg-[#B87333]/20 blur-3xl" />
-            <div className="relative flex flex-wrap items-start justify-between gap-4">
+            <div className="hero-copy">
               <div className="min-w-0 flex-1">
                 <div className="mb-2 flex flex-wrap items-center gap-2">
                   <span

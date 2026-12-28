@@ -147,9 +147,9 @@ const ROLE_LABEL: Record<UserRole, string> = {
 
 const ROLE_BADGE: Record<UserRole, string> = {
   admin: 'from-[#8B4513] to-[#D2691E]',
-  gov_employee: 'from-[#6B3A1F] to-[#B87333]',
+  gov_employee: 'from-brand-deep to-brand',
   engineer: 'from-[#4A6372] to-[#6B8FA8]',
-  field_team: 'from-[#6B7A4A] to-[#8B6F47]',
+  field_team: 'from-olive to-[#8B6F47]',
   donor: 'from-[#8B5A8B] to-[#C4A77D]',
 };
 
@@ -382,7 +382,7 @@ export default function Sidebar({
           }`}
         >
           <div
-            className={`grid shrink-0 place-items-center rounded-full bg-gradient-to-br from-[#B87333] to-[#6B3A1F] font-bold text-white shadow-lg ring-2 ring-white/20 ${
+            className={`grid shrink-0 place-items-center rounded-full bg-gradient-to-br from-[#008579] to-[#13488a] font-bold text-white shadow-lg ring-2 ring-white/20 ${
               collapsed ? 'h-9 w-9 text-sm' : 'h-10 w-10'
             }`}
             title={collapsed ? displayName : undefined}
@@ -402,7 +402,7 @@ export default function Sidebar({
         {/* Logout */}
         <button
           onClick={() => setShowLogoutConfirm(true)}
-          className={`group flex items-center gap-2 text-[#E5D9CC] transition hover:text-white ${
+          className={`group flex items-center gap-2 text-slate-200 transition hover:text-white ${
             collapsed
               ? 'grid h-9 w-9 place-items-center rounded-lg hover:bg-red-500/20 hover:text-red-300'
               : 'w-full text-sm'
@@ -432,7 +432,7 @@ export default function Sidebar({
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95, y: 10 }}
               transition={{ type: 'spring', stiffness: 300, damping: 24 }}
-              className="fixed left-1/2 top-1/2 z-[70] w-[min(90vw,380px)] -translate-x-1/2 -translate-y-1/2 rounded-2xl bg-[#FAF3E8] p-6 shadow-2xl ring-1 ring-[#E5D5BF]"
+              className="fixed left-1/2 top-1/2 z-[70] w-[min(90vw,380px)] -translate-x-1/2 -translate-y-1/2 rounded-2xl bg-canvas p-6 shadow-2xl ring-1 ring-line"
               role="dialog"
               aria-modal="true"
               aria-labelledby="logout-title"
@@ -442,17 +442,17 @@ export default function Sidebar({
               </div>
               <h2
                 id="logout-title"
-                className="mb-2 text-lg font-bold text-[#2D1B0E]"
+                className="mb-2 text-lg font-bold text-ink"
               >
                 تسجيل الخروج؟
               </h2>
-              <p className="mb-6 text-sm leading-6 text-[#6B4A2E]">
+              <p className="mb-6 text-sm leading-6 text-muted">
                 هل أنت متأكد من رغبتك في تسجيل الخروج من المنصة؟
               </p>
               <div className="flex gap-3">
                 <button
                   onClick={() => setShowLogoutConfirm(false)}
-                  className="flex-1 rounded-lg border border-[#E5D5BF] bg-white px-4 py-2 text-sm font-medium text-[#2D1B0E] transition hover:bg-[#FAF3E8]"
+                  className="flex-1 rounded-lg border border-line bg-white px-4 py-2 text-sm font-medium text-ink transition hover:bg-canvas"
                 >
                   إلغاء
                 </button>

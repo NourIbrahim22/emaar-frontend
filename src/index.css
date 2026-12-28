@@ -2,21 +2,22 @@
 @import "./styles/workspace.css";
 @import "./styles/controls.css";
 @import "./styles/identity.css";
+@import "./styles/dashboard.css";
 @config "../tailwind.config.js";
 
 /* Shared design scales. Keep the application palette separate from data layers. */
 @theme {
   --font-sans: 'Tajawal', 'Segoe UI', Tahoma, sans-serif;
   --font-heading: 'Cairo', 'Tajawal', Tahoma, sans-serif;
-  --color-brand: #96502d;
-  --color-brand-deep: #70381f;
-  --color-brand-soft: #f8ebdf;
-  --color-olive: #4a6342;
-  --color-canvas: #faf7f3;
+  --color-brand: #006e70;
+  --color-brand-deep: #09445b;
+  --color-brand-soft: #dcf6ef;
+  --color-olive: #007660;
+  --color-canvas: #eff4f9;
   --color-paper: #fff;
-  --color-ink: #36271f;
-  --color-muted: #705e52;
-  --color-line: #e9dfd5;
+  --color-ink: #102842;
+  --color-muted: #485d73;
+  --color-line: #dae4ee;
   --color-positive: #276343;
   --color-caution: #874610;
   --color-negative: #ab2d32;
@@ -29,18 +30,18 @@
   --shadow-lg: 0 4px 10px #442e1c0a, 0 16px 36px #442e1c12;
 }
 :root {
-  --emaar-sidebar: #392820;
+  --emaar-sidebar: #0b213a;
   --gutter: clamp(1rem, 2.4vw, 2rem);
   --control: 2.625rem;
   --ease-ui: 180ms cubic-bezier(.2,.7,.2,1);
-  --panel-shadow: 0 1px 2px #40281908, 0 5px 16px #40281905;
+  --panel-shadow: 0 2px 3px #122e4806, 0 8px 24px #153a5c0d;
   --brand-fill: linear-gradient(115deg, var(--color-brand-deep), var(--color-brand));
-  --copper-light: #ffd2a3;
-  --focus-ring: #a85a32;
-  --surface-tint: #fdfaf6;
-  --control-line: #d8c9bb;
+  --copper-light: #ffce87;
+  --focus-ring: #027b83;
+  --surface-tint: #f1fbfb;
+  --control-line: #afc4d5;
   --overlay: rgb(31 21 17 / 52%);
-  --masthead: linear-gradient(108deg, #865538, #633f2e 54%, #422c23);
+  --masthead: linear-gradient(108deg, #007e84, #084e6e 54%, #0c294d);
   --city: url('./assets/skyline.svg');
 }
 @layer base {
@@ -62,8 +63,8 @@
   small,figcaption { font-size: .8125rem; line-height: 1.6; }
   button:enabled, select:enabled, summary, [role=button] { cursor: pointer; }
   button,a,input,select,textarea { -webkit-tap-highlight-color: transparent; }
-  ::selection { background: #f3d7bc; color: var(--color-ink); }
-  * { scrollbar-width: thin; scrollbar-color: #bda997 transparent; }
+  ::selection { background: #9ae6d9; color: var(--color-ink); }
+  * { scrollbar-width: thin; scrollbar-color: #8ba9bf transparent; }
 }
 :lang(ar):is(h1,h2,h3,h4,p,label,button,a,span) { letter-spacing: normal; }
 :where(#root) :is(h1,h2,h3,h4) { line-height: 1.5; text-wrap: pretty; }

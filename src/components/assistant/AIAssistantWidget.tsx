@@ -131,7 +131,7 @@ function Markdownish({ text }: { text: string }) {
     return parts.map((p, i) => {
       if (p.type === 'bold')
         return (
-          <strong key={i} className="font-bold text-[#2D1B0E]">
+          <strong key={i} className="font-bold text-ink">
             {p.value}
           </strong>
         );
@@ -139,7 +139,7 @@ function Markdownish({ text }: { text: string }) {
         return (
           <code
             key={i}
-            className="rounded bg-[#E8B67A]/30 px-1 py-0.5 font-mono text-[11px] text-[#6B3A1F]"
+            className="rounded bg-brand-soft/30 px-1 py-0.5 font-mono text-[11px] text-brand-deep"
           >
             {p.value}
           </code>
@@ -158,9 +158,9 @@ function Markdownish({ text }: { text: string }) {
           return (
             <div
               key={i}
-              className="flex gap-1.5 pr-1 text-[12px] leading-6 text-[#2D1B0E]"
+              className="flex gap-1.5 pr-1 text-sm leading-6 text-ink"
             >
-              <span className="mt-0.5 shrink-0 text-[#B87333]">
+              <span className="mt-0.5 shrink-0 text-brand">
                 {isNumbered ? '◆' : ''}
               </span>
               <span className="flex-1">{renderInline(line)}</span>
@@ -168,7 +168,7 @@ function Markdownish({ text }: { text: string }) {
           );
         }
         return (
-          <p key={i} className="text-[12px] leading-6 text-[#2D1B0E]">
+          <p key={i} className="text-sm leading-6 text-ink">
             {renderInline(line)}
           </p>
         );
@@ -194,7 +194,7 @@ function CopyButton({ text }: { text: string }) {
   return (
     <button
       onClick={onCopy}
-      className="grid h-6 w-6 place-items-center rounded-md text-[#96754F] opacity-0 transition group-hover:opacity-100 hover:bg-[#E5D5BF]/50 hover:text-[#6B3A1F]"
+      className="grid h-6 w-6 place-items-center rounded-md text-muted opacity-0 transition group-hover:opacity-100 hover:bg-line/50 hover:text-brand-deep"
       aria-label="نسخ"
     >
       {copied ? (
@@ -415,20 +415,20 @@ export default function AIAssistantWidget({ userId, engineer }: { userId?: strin
   };
 
   return (
-    <div ref={widgetRef} className="flex h-[clamp(440px,65svh,620px)] [overflow-anchor:none] min-w-0 flex-col overflow-hidden rounded-2xl border border-[#E5D5BF] bg-white shadow-sm">
+    <div ref={widgetRef} className="flex h-[clamp(440px,65svh,620px)] [overflow-anchor:none] min-w-0 flex-col overflow-hidden rounded-2xl border border-line bg-white shadow-sm">
       {/* ================= HEADER ================= */}
-      <div className="flex shrink-0 items-center justify-between border-b border-[#E5D5BF] bg-gradient-to-l from-[#FAF3E8] to-[#F5E6D3] px-4 py-3">
+      <div className="flex shrink-0 items-center justify-between border-b border-line bg-gradient-to-l from-[#0c3359] to-[#006c76] px-4 py-3">
         <div className="flex items-center gap-2.5">
-          <div className="relative grid h-9 w-9 place-items-center rounded-xl bg-gradient-to-br from-[#B87333] to-[#6B3A1F] shadow-md">
+          <div className="relative grid h-9 w-9 place-items-center rounded-xl bg-gradient-to-br from-[#12b9ab] to-[#03768a] shadow-md">
             <Sparkles className="h-4 w-4 text-white" />
-            <span className="absolute -bottom-0.5 -left-0.5 h-2.5 w-2.5 rounded-full border-2 border-white bg-[#6B7A4A]" />
+            <span className="absolute -bottom-0.5 -left-0.5 h-2.5 w-2.5 rounded-full border-2 border-white bg-emerald-400" />
           </div>
           <div>
-            <h3 className="text-base font-bold text-[#2D1B0E]">
+            <h3 className="text-base font-bold text-white">
               مساعد إعمار الذكي
             </h3>
-            <p className="flex items-center gap-1 text-[10px] text-[#6B4A2E]">
-              <span className="h-1 w-1 rounded-full bg-[#6B7A4A]" />
+            <p className="flex items-center gap-1 text-[10px] text-teal-100">
+              <span className="h-1 w-1 rounded-full bg-emerald-400" />
               متصل · اسألني عن أي شيء
             </p>
           </div>
@@ -437,7 +437,7 @@ export default function AIAssistantWidget({ userId, engineer }: { userId?: strin
         <div className="flex items-center gap-1">
           <button
             onClick={handleClear}
-            className="grid h-7 w-7 place-items-center rounded-md text-[#96754F] transition hover:bg-white hover:text-[#6B3A1F]"
+            className="grid h-8 w-8 place-items-center rounded-lg bg-white/10 text-white transition hover:bg-white/25"
             title="محادثة جديدة"
             aria-label="محادثة جديدة"
           >
@@ -446,7 +446,7 @@ export default function AIAssistantWidget({ userId, engineer }: { userId?: strin
           {document.fullscreenEnabled && <button
             type="button"
             onClick={() => expanded ? document.exitFullscreen() : widgetRef.current?.requestFullscreen()}
-            className="grid h-7 w-7 place-items-center rounded-md text-[#96754F] transition hover:bg-white hover:text-[#6B3A1F]"
+            className="grid h-8 w-8 place-items-center rounded-lg bg-white/10 text-white transition hover:bg-white/25"
             title={expanded ? 'تصغير المحادثة' : 'فتح كامل الشاشة'}
             aria-label={expanded ? 'تصغير المحادثة' : 'فتح كامل الشاشة'}
           >
@@ -456,7 +456,7 @@ export default function AIAssistantWidget({ userId, engineer }: { userId?: strin
       </div>
 
       {/* ================= MESSAGES ================= */}
-      <div className="relative min-h-0 flex-1 overflow-hidden bg-[#FAF3E8]">
+      <div className="relative min-h-0 flex-1 overflow-hidden bg-canvas">
         <div
           ref={scrollRef}
           aria-label="رسائل المحادثة"
@@ -483,8 +483,8 @@ export default function AIAssistantWidget({ userId, engineer }: { userId?: strin
                 <div
                   className={`mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-full shadow-sm ${
                     msg.role === 'assistant'
-                      ? 'bg-gradient-to-br from-[#6B7A4A] to-[#4D5938]'
-                      : 'bg-gradient-to-br from-[#D2691E] to-[#8B4513]'
+                      ? 'bg-gradient-to-br from-[#009989] to-[#00536b]'
+                      : 'bg-gradient-to-br from-[#2364c8] to-[#153f94]'
                   }`}
                 >
                   {msg.role === 'assistant' ? (
@@ -503,14 +503,14 @@ export default function AIAssistantWidget({ userId, engineer }: { userId?: strin
                   <div
                     className={`rounded-2xl px-3 py-2 shadow-sm ${
                       msg.role === 'assistant'
-                        ? 'rounded-tr-sm border border-[#E5D5BF] bg-white'
-                        : 'rounded-tr-sm bg-gradient-to-br from-[#D2691E] to-[#B87333] text-white'
+                        ? 'rounded-tr-sm border border-line bg-white'
+                        : 'rounded-tr-sm bg-gradient-to-br from-[#1565c0] to-[#1a48aa] text-white'
                     }`}
                   >
                     {msg.role === 'assistant' ? (
-                      msg.failed ? <p role="alert" className="text-[12px] text-[#6B3A1F]">{msg.content}</p> : <Markdownish text={msg.partialText ?? msg.content} />
+                      msg.failed ? <p role="alert" className="text-[12px] text-brand-deep">{msg.content}</p> : <Markdownish text={msg.partialText ?? msg.content} />
                     ) : (
-                      <p className="whitespace-pre-wrap text-[12px] leading-6">
+                      <p className="whitespace-pre-wrap text-sm leading-6">
                         {msg.content}
                       </p>
                     )}
@@ -524,7 +524,7 @@ export default function AIAssistantWidget({ userId, engineer }: { userId?: strin
                       }} />
                     ))}
                     {msg.partialText && (
-                      <span className="ml-0.5 inline-block h-3 w-0.5 animate-pulse bg-[#B87333]" />
+                      <span className="ml-0.5 inline-block h-3 w-0.5 animate-pulse bg-brand" />
                     )}
                   </div>
 
@@ -548,14 +548,14 @@ export default function AIAssistantWidget({ userId, engineer }: { userId?: strin
                 exit={{ opacity: 0 }}
                 className="flex gap-2"
               >
-                <div className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-gradient-to-br from-[#6B7A4A] to-[#4D5938] shadow-sm">
+                <div className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-gradient-to-br from-[#009989] to-[#00536b] shadow-sm">
                   <Bot className="h-3.5 w-3.5 text-white" />
                 </div>
-                <div className="flex items-center gap-1 rounded-2xl rounded-tr-sm border border-[#E5D5BF] bg-white px-3 py-2.5 shadow-sm">
+                <div className="flex items-center gap-1 rounded-2xl rounded-tr-sm border border-line bg-white px-3 py-2.5 shadow-sm">
                   {[0, 1, 2].map((i) => (
                     <motion.span
                       key={i}
-                      className="h-1.5 w-1.5 rounded-full bg-[#B87333]"
+                      className="h-1.5 w-1.5 rounded-full bg-brand"
                       animate={{ y: [0, -3, 0] }}
                       transition={{
                         duration: 0.7,
@@ -578,7 +578,7 @@ export default function AIAssistantWidget({ userId, engineer }: { userId?: strin
               <div className="flex justify-center pt-1">
                 <button
                   onClick={handleRegenerate}
-                  className="flex items-center gap-1.5 rounded-full border border-[#E5D5BF] bg-white px-2.5 py-1 text-[10px] font-medium text-[#6B4A2E] shadow-sm transition hover:border-[#B87333] hover:text-[#B87333]"
+                  className="flex items-center gap-1.5 rounded-full border border-line bg-white px-2.5 py-1 text-[10px] font-medium text-ink shadow-sm transition hover:border-brand hover:text-brand"
                 >
                   <RefreshCw className="h-2.5 w-2.5" />
                   إعادة المحاولة
@@ -595,10 +595,10 @@ export default function AIAssistantWidget({ userId, engineer }: { userId?: strin
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.8 }}
               onClick={scrollToLatest}
-              className="absolute bottom-3 left-1/2 z-10 -translate-x-1/2 rounded-full border border-[#E5D5BF] bg-white p-2 shadow-md"
+              className="absolute bottom-3 left-1/2 z-10 -translate-x-1/2 rounded-full border border-line bg-white p-2 shadow-md"
               aria-label="العودة للأسفل"
             >
-              <ArrowDown className="h-3 w-3 text-[#6B3A1F]" />
+              <ArrowDown className="h-3 w-3 text-brand-deep" />
             </motion.button>
           )}
         </AnimatePresence>
@@ -606,8 +606,8 @@ export default function AIAssistantWidget({ userId, engineer }: { userId?: strin
 
       {/* ================= QUICK PROMPTS ================= */}
       {messages.length <= 1 && (
-        <div className="border-t border-[#E5D5BF] bg-white px-3 py-2">
-          <p className="mb-1.5 text-[10px] font-bold text-[#96754F]">
+        <div className="border-t border-line bg-white px-3 py-2">
+          <p className="mb-1.5 text-[10px] font-bold text-muted">
             جرّب:
           </p>
           <div className="flex flex-wrap gap-1.5">
@@ -616,7 +616,7 @@ export default function AIAssistantWidget({ userId, engineer }: { userId?: strin
                 key={p.label}
                 onClick={() => handleSend(p.label)}
                 disabled={busy}
-                className="flex items-center gap-1 rounded-full border border-[#E5D5BF] bg-[#FAF3E8] px-2.5 py-1 text-[10px] font-medium text-[#6B4A2E] transition hover:border-[#B87333] hover:bg-[#E8B67A]/20 hover:text-[#6B3A1F] disabled:opacity-50"
+                className="flex items-center gap-1 rounded-full border border-line bg-canvas px-2.5 py-1 text-[10px] font-medium text-ink transition hover:border-brand hover:bg-brand-soft/20 hover:text-brand-deep disabled:opacity-50"
               >
                 <p.icon className="h-2.5 w-2.5" />
                 {p.label}
@@ -627,7 +627,7 @@ export default function AIAssistantWidget({ userId, engineer }: { userId?: strin
       )}
 
       {/* ================= INPUT ================= */}
-      <div className="shrink-0 border-t border-[#E5D5BF] bg-white p-3">
+      <div className="shrink-0 border-t border-line bg-white p-3">
         <div className="flex items-end gap-2">
           <textarea
             ref={textareaRef}
@@ -638,12 +638,12 @@ export default function AIAssistantWidget({ userId, engineer }: { userId?: strin
             placeholder="اسألني... (Enter للإرسال، Shift+Enter لسطر جديد)"
             rows={1}
             disabled={busy}
-            className="min-h-[68px]! max-h-[120px] min-w-0 flex-1 resize-none rounded-xl border border-[#E5D5BF] bg-[#FAF3E8] px-3 py-2 text-xs leading-5 text-[#2D1B0E] placeholder:text-[#96754F] transition focus:border-[#B87333] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#B87333]/30 disabled:opacity-60 sm:min-h-10!"
+            className="min-h-[68px]! max-h-[120px] min-w-0 flex-1 resize-none rounded-xl border border-line bg-canvas px-3 py-2 text-xs leading-5 text-ink placeholder:text-muted transition focus:border-brand focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand/30 disabled:opacity-60 sm:min-h-10!"
           />
           <button
             onClick={() => handleSend()}
             disabled={!input.trim() || busy}
-            className="group relative grid h-9 w-9 shrink-0 place-items-center overflow-hidden rounded-xl bg-gradient-to-br from-[#D2691E] to-[#8B4513] text-white shadow-md transition hover:shadow-lg disabled:cursor-not-allowed disabled:opacity-50"
+            className="group relative grid h-9 w-9 shrink-0 place-items-center overflow-hidden rounded-xl bg-gradient-to-br from-[#2364c8] to-[#153f94] text-white shadow-md transition hover:shadow-lg disabled:cursor-not-allowed disabled:opacity-50"
             aria-label="إرسال"
           >
             {isTyping ? (

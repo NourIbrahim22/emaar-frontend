@@ -50,13 +50,13 @@ export default function FieldTaskDetailsPage({ userRole }: FieldTaskDetailsPageP
   return (
     <MainLayout userRole={userRole}>
       <div className="space-y-6">
-        <div className="page-banner flex items-center gap-3">
-          <Link to="/field-tasks" className="p-2 hover:bg-white/10 rounded-lg transition">
-            <ArrowRight className="h-5 w-5 text-white" />
-          </Link>
-          <div>
-            <h1 className="text-3xl font-bold text-slate-800">تفاصيل المهمة {id}</h1>
-            <p className="text-slate-500 mt-1">{task?.location ?? '—'}</p>
+        <div className="page-banner">
+          <div className="hero-copy">
+            <Link to="/field-tasks" className="hero-date w-fit hover:underline">
+              <ArrowRight size={16} /> المهام الميدانية
+            </Link>
+            <h1>تفاصيل المهمة <bdi className="text-base">{id}</bdi></h1>
+            <p>{task?.location ?? '—'}</p>
           </div>
         </div>
 
