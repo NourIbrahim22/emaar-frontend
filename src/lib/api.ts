@@ -14,7 +14,7 @@ type Task = {
   security_warning: string; asset_damage: string | null;
 };
 type Audit = { id: string; user_name: string; role_name?: string; action_type: string; timestamp: string };
-export type Notice = { id: string; notification_type: string; message_content: string; created_at: string; is_read: boolean };
+export type Notice = { related_region: string | null; related_region_name: string | null; id: string; notification_type: string; message_content: string; created_at: string; is_read: boolean };
 export type Boundary = {
   id: string; p_code: string; governorate_district: string;
   level: 1 | 2 | 3 | null; parent: string | null; parent_pcode: string | null;
@@ -191,6 +191,28 @@ export const createFieldTask = (data: Payload) => request(assessments + 'field-t
 export const getHazards = (cleared?: boolean) =>
   request<FeatureCollection>(assessments + 'hazards/' + (cleared === undefined ? '' : '?is_cleared=' + cleared));
 export const clearHazard = (id: string) => request(assessments + 'hazards/' + id + '/clear/', json({}, 'PATCH'));
+type PlanEngineer = { id: string; username: string; role_name: string; is_active: boolean };
+export async function getPlanEngineers() {
+  const users = await request<PlanEngineer[]>(accounts + 'users/');
+  return users.filter(u => u.is_active && u.role_name === 'engineer')
+    .map(({ id, username }) => ({ id, username })).sort((a, b) => a.username.localeCompare(b.username));
+}
+
+export const createNotification = (payload: {
+  recipient: string; related_region: string; notification_type: 'analysis_needed'; message_content: string;
+}) => request<Notice>(assessments + 'notifications/', json(payload));
+
+export const approveScenario = (scenarioId: string, payload: {
+  weights: Record<string, number>; region_pcode: string; scenario_name: string; engineer: string;
+}) => request<{ scenario_id: string; project_id: string; status: 'final_approved' }>(
+  '/api/costs/planning-scenarios/' + encodeURIComponent(scenarioId) + '/approve/', json(payload));
+
+export const getEngineerPlans = () => request<{
+  id: string; project_name: string; scenario_id: string; scenario_name: string;
+  region_name: string; p_code: string; status: 'final_approved' | 'pending_analysis';
+  allocated_budget: string; created_at: string;
+}[]>('/api/costs/engineer-plans/');
+
 export const getNotifications = () => request<Notice[]>(assessments + 'notifications/');
 export const markNotificationRead = (id: string) =>
   request<Notice>(assessments + 'notifications/' + id + '/read/', json({}, 'PATCH'));

@@ -25,6 +25,8 @@ import {
   ArrowUp,
   ArrowDown,
 } from 'lucide-react';
+import { useQuery } from '@tanstack/react-query';
+import { approveScenario, createNotification, getPlanEngineers } from '../../lib/api';
 import { useAuth } from '../../contexts/AuthContext';
 import { planLabels, usePlanRegions, type PlanStatus } from './planRegions';
 import MainLayout from '../../components/layout/MainLayout';
@@ -417,6 +419,8 @@ function ScenarioCard({
    Main
    ============================================================ */
 interface Draft {
+  id?: string;
+  engineerId?: string;
   regionId: string;
   weights: Weights;
   status: PlanStatus;
@@ -445,6 +449,11 @@ export default function PrioritiesPage({ userRole }: PrioritiesPageProps) {
   const draftKey = STORAGE_KEY + ':draft:' + userId;
   const [plan, setPlan] = useState(() => readDraft(draftKey));
   const [regionId, setRegionId] = useState(plan?.regionId ?? '');
+  const [busy, setBusy] = useState(false);
+  const [selectedEngineer, setSelectedEngineer] = useState(plan?.engineerId ?? '');
+  const engineers = useQuery({ queryKey: ['plan-engineers', userId], queryFn: getPlanEngineers, gcTime: 0 });
+  const engineerId = selectedEngineer || engineers.data?.[0]?.id || '';
+  const engineerReady = engineers.data?.some(row => row.id === engineerId);
   const [message, setMessage] = useState('');
   const dialog = useRef<HTMLDialogElement>(null);
   const regions = usePlanRegions(userId);
@@ -506,22 +515,25 @@ export default function PrioritiesPage({ userRole }: PrioritiesPageProps) {
   const needsAnalysis = !locked && !!region?.missing;
   const status: PlanStatus = needsAnalysis ? 'pending_analysis'
     : plan?.regionId === regionId ? plan.status : 'draft';
-  const canEdit = !plan || ['draft', 'pending_analysis', 'revision_requested'].includes(plan.status);
+  const canEdit = !busy && (!plan || ['draft', 'pending_analysis', 'revision_requested'].includes(plan.status));
   const reason = locked ? 'الخطة معتمدة نهائياً.'
+    : busy ? 'جارٍ تنفيذ الطلب…'
     : !canEdit ? 'لا يمكن اعتماد الخطة في حالتها الحالية.'
     : !weightsAreValid ? 'يجب أن يكون مجموع الأوزان 100٪.'
     : regions.isError ? 'تعذّر تحميل بيانات المنطقة. أعد المحاولة.'
     : regions.isFetching ? 'جارٍ التحقق من تحليل الأصول…'
     : !regions.data?.length ? 'لا توجد مناطق مرتبطة بأصول للتحقق منها.'
+    : engineers.isError ? 'تعذّر تحميل المهندسين. أعد التحديث.'
     : !region ? 'اختر منطقة الخطة أولاً.'
+    : !engineerReady ? 'اختر مهندساً نشطاً أولاً.'
     : needsAnalysis ? `لم يكتمل تحليل ${region.missing} من أصل ${region.total} في المنطقة.`
     : !saved || plan?.status !== 'draft' ? 'احفظ المنطقة والأوزان الحالية كمسودة أولاً.'
     : '';
 
   function saveDraft() {
     if (!canEdit || !region || !userId) return;
-    const draft: Draft = { regionId, weights, status: 'draft' };
     try {
+      const draft: Draft = { id: crypto.randomUUID(), regionId, weights, engineerId, status: 'draft' };
       localStorage.setItem(draftKey, JSON.stringify(draft));
       setPlan(draft);
       setMessage('تم حفظ المسودة على هذا الجهاز.');
@@ -530,19 +542,62 @@ export default function PrioritiesPage({ userRole }: PrioritiesPageProps) {
     }
   }
 
-  function confirmPlan() {
+  async function confirmPlan() {
     dialog.current?.close();
-    if (reason) return;
-    // TODO: Call the server's approval and project creation workflow once available.
-    // Only set final_approved after confirmed server success.
-    setMessage('سيتم ربط الاعتماد بالباك إند لاحقاً');
+    if (reason || busy || !region || !plan || !engineerId) return;
+    setBusy(true);
+    setMessage('جارٍ اعتماد الخطة…');
+    try {
+      // Upgrade older local drafts before posting so a retry uses the same UUID.
+      const draft = { ...plan, id: plan.id ?? crypto.randomUUID(), engineerId };
+      localStorage.setItem(draftKey, JSON.stringify(draft));
+      setPlan(draft);
+      const result = await approveScenario(draft.id, {
+        region_pcode: region.id, weights: draft.weights, engineer: engineerId,
+        scenario_name: 'خطة أولويات ' + region.label,
+      });
+      const approved = { ...draft, status: result.status };
+      setPlan(approved);
+      setMessage('تم اعتماد الخطة وإنشاء المشروع');
+      try {
+        localStorage.setItem(draftKey, JSON.stringify(approved));
+      } catch {
+        setMessage('تم اعتماد الخطة وإنشاء المشروع، وتعذّر تحديث النسخة المحلية.');
+      }
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : 'تعذّر اعتماد الخطة.');
+      void regions.refetch();
+    } finally {
+      setBusy(false);
+    }
   }
 
-  function notifyEngineer() {
-    // TODO: The notifications API currently supports listing and marking as read only.
-    setMessage('سيتم ربط إرسال الإشعار بالباك إند لاحقاً');
+  async function notifyEngineer() {
+    if (!region || !needsAnalysis || busy || !engineerId) return;
+    setBusy(true);
+    setMessage('جارٍ إرسال الإشعار…');
+    try {
+      await createNotification({
+        recipient: engineerId, related_region: region.id, notification_type: 'analysis_needed',
+        message_content: `المنطقة ${region.label} تحتاج تحليل أضرار قبل اعتماد خطة الأولويات`,
+      });
+      setMessage('تم إرسال الإشعار للمهندس');
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : 'تعذّر إرسال الإشعار.');
+    } finally {
+      setBusy(false);
+    }
   }
 
+  function newPlan() {
+    localStorage.removeItem(draftKey);
+    setPlan(null);
+    setRegionId('');
+    setSelectedEngineer('');
+    setHistory([]);
+    setFuture([]);
+    setMessage('');
+  }
 
   const rankedZones = useMemo(() => {
     const zones = rankZones(weights);
@@ -720,10 +775,18 @@ export default function PrioritiesPage({ userRole }: PrioritiesPageProps) {
               {regions.data?.map(row => <option key={row.id} value={row.id}>{row.label}</option>)}
             </select>
             <button type="button" aria-label="تحديث بيانات الأصول" title="تحديث بيانات الأصول"
-              disabled={regions.isFetching} onClick={() => { setMessage(''); void regions.refetch(); }}
+              disabled={busy || regions.isFetching} onClick={() => { setMessage(''); void regions.refetch(); void engineers.refetch(); }}
               className="rounded-lg border border-line p-2 text-muted hover:bg-canvas">
               <RefreshCw className={regions.isFetching ? 'h-4 w-4 animate-spin' : 'h-4 w-4'} />
             </button>
+            <label htmlFor="plan-engineer" className="text-xs font-bold text-[#6B4A2E]">المهندس المسؤول</label>
+            <select id="plan-engineer" value={engineerId} disabled={!canEdit || !engineers.data?.length}
+              onChange={event => { setSelectedEngineer(event.target.value); setMessage(''); }}
+              className="h-10 min-w-0 max-w-full rounded-lg border border-[#E5D5BF] bg-white px-2 text-xs text-[#6B4A2E]">
+              {!engineerId && <option value="">{engineers.isPending ? 'جارٍ التحميل…' : 'اختر مهندساً'}</option>}
+              {engineers.data?.map(row => <option key={row.id} value={row.id}>{row.username}</option>)}
+            </select>
+            {locked && <button type="button" className="text-xs font-bold text-brand" onClick={newPlan}>خطة جديدة</button>}
             <span data-status={status} className={`rounded-full px-3 py-1 text-xs font-bold ${
               locked ? 'bg-[#6B7A4A]/15 text-[#6B7A4A]' :
               needsAnalysis ? 'bg-[#E8B67A]/30 text-[#6B3A1F]' :
@@ -734,7 +797,7 @@ export default function PrioritiesPage({ userRole }: PrioritiesPageProps) {
               حفظ المسودة
             </button>
             {needsAnalysis && (
-              <button type="button" onClick={notifyEngineer} disabled={regions.isError || regions.isFetching}
+              <button type="button" onClick={notifyEngineer} disabled={busy || !engineerReady || regions.isError || regions.isFetching}
                 className="rounded-lg border border-[#4A6372]/30 bg-[#4A6372]/10 px-3 py-2.5 text-xs font-bold text-[#4A6372]">
                 إرسال إشعار للمهندس المدني
               </button>
@@ -752,7 +815,7 @@ export default function PrioritiesPage({ userRole }: PrioritiesPageProps) {
           <dialog ref={dialog} aria-labelledby="plan-confirm" dir="rtl"
             className="m-auto w-[min(90vw,28rem)] rounded-2xl border border-line bg-white p-6 text-ink shadow-lg backdrop:bg-black/50">
             <h2 id="plan-confirm" className="text-base font-extrabold">هل أنت متأكد من اعتماد الخطة وإنشاء المشروع؟</h2>
-            <p className="mt-2 text-sm text-muted">{region?.label} · مجموع الأوزان {totalWeight}٪</p>
+            <p className="mt-2 text-sm text-muted">{region?.label} · {engineers.data?.find(row => row.id === engineerId)?.username} · مجموع الأوزان {totalWeight}٪</p>
             {reason && <p className="mt-2 text-xs text-muted">{reason}</p>}
             <div className="mt-5 flex justify-end gap-2 text-sm font-bold">
               <button type="button" onClick={() => dialog.current?.close()} className="rounded-lg border border-line px-4 py-2">إلغاء</button>

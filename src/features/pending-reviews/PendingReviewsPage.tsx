@@ -1,11 +1,9 @@
 import { useEffect, useState, useMemo, useRef, type FormEvent } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
-import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '../../contexts/AuthContext';
-import { getEmployeeReports, getFieldTeamReports, getPendingAssessments,
-  type EmployeeReport, type FieldTeamReport, type PendingAssessment } from '../../lib/api';
-import { levelLabels, reviewLabels } from '../damage-analysis/useAnalysis';
+import { getEngineerPlans, getNotifications, getEmployeeReports, getFieldTeamReports,
+  type EmployeeReport, type FieldTeamReport } from '../../lib/api';
 import {
   Building2,
   CalendarDays,
@@ -71,7 +69,7 @@ interface FieldReport {
 
 type DamageClass = 'unknown' | 'no_damage' | 'minor' | 'major' | 'destroyed';
 type ReviewReport = GovReport | FieldReport;
-type ReviewTab = 'gov' | 'field' | 'pending';
+type ReviewTab = 'gov' | 'field';
 type ModalAction =
   | 'approve'
   | 'request_modification'
@@ -612,15 +610,7 @@ function ReviewConfirmationModal({
 /* ============================================================
    Main
    ============================================================ */
-const statusStyles = {
-  pending: DAMAGE_STYLES.minor,
-  revision_requested: DAMAGE_STYLES.destroyed,
-  field_verification: DAMAGE_STYLES.major,
-  approved: DAMAGE_STYLES.no_damage,
-};
-const pageSize = 30;
 const filterStyle = 'h-9 rounded-lg border border-[#E5D5BF] bg-white px-2 text-[11px] font-medium text-[#6B4A2E] outline-none transition hover:bg-[#FAF3E8] focus:border-[#B87333]';
-const emptyAssessments: PendingAssessment[] = [];
 
 function confidenceOf(row: { confidence: number | string | null }) {
   if (row.confidence == null) return null;
@@ -629,38 +619,55 @@ function confidenceOf(row: { confidence: number | string | null }) {
   return n > 1 ? n / 100 : n;
 }
 
-function AssessmentCard({ row, reduceMotion }: { row: PendingAssessment; reduceMotion: boolean }) {
-  const status = row.status || 'pending';
-  const badge = statusStyles[status];
-  const confidence = confidenceOf(row);
+function useEngineerReports(userId?: string) {
+  const enabled = Boolean(userId);
+  const notices = useQuery({
+    queryKey: ['analysis-notices', userId], queryFn: getNotifications, enabled,
+    select: rows => rows.filter(row => row.notification_type === 'analysis_needed'),
+    gcTime: 0,
+  });
+  const plans = useQuery({ queryKey: ['engineer-plans', userId], queryFn: getEngineerPlans, enabled, gcTime: 0 });
+  const count = notices.data && plans.data ? notices.data.length + plans.data.length : '—';
+  return { notices, plans, count };
+}
+
+function EngineerReports({ notices, plans }: ReturnType<typeof useEngineerReports>) {
+  const loading = notices.isFetching || plans.isFetching;
   return (
-    <article className="group relative overflow-hidden rounded-2xl border bg-white p-4 shadow-sm transition-all sm:p-5 border-[#E5D5BF] hover:border-[#B87333] hover:shadow-md">
-      <div className="flex items-start justify-between gap-2">
-        <div className="min-w-0">
-          <p className="mb-1 break-all text-[10px] font-mono text-[#96754F]">#{row.id}</p>
-          <h2 className="truncate text-sm font-extrabold text-[#2D1B0E]">{row.p_code_name} · {row.area_sqm} م²</h2>
-          <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-[#6B4A2E]">
-            {row.damage_level ? levelLabels[row.damage_level] : 'غير محدد'}
-            {row.last_activity && <span>{formatDateTime(row.last_activity)}</span>}
-          </div>
+    <section className="space-y-3 rounded-2xl border border-[#E5D5BF] bg-white p-4 shadow-sm" role="tabpanel" aria-labelledby="employee-reports-tab">
+      <div className="flex items-center justify-between gap-2">
+        <h2 className="text-base font-extrabold text-[#2D1B0E]">تقارير الموظفين</h2>
+        <button disabled={loading} onClick={() => { void notices.refetch(); void plans.refetch(); }}
+          className="flex items-center gap-1 text-xs font-bold text-brand">
+          <RefreshCw className={loading ? 'h-4 w-4 animate-spin' : 'h-4 w-4'} /> تحديث
+        </button>
+      </div>
+      {(notices.isError || plans.isError) && <p role="alert" className="text-xs text-red-700">تعذّر تحميل بعض التقارير. أعد التحديث.</p>}
+      {loading && <p role="status" className="text-xs text-muted">جارٍ تحميل التقارير…</p>}
+      <div className="grid gap-3 md:grid-cols-2">
+        <div className="max-h-64 space-y-2 overflow-y-auto">
+          <h3 className="text-sm font-bold text-brand-deep">طلبات تحليل الأضرار</h3>
+          {notices.data?.length === 0 && <p className="text-xs text-muted">لا توجد طلبات تحليل.</p>}
+          {notices.data?.map(row => (
+            <article key={row.id} className="rounded-xl bg-[#FAF3E8] p-3 text-xs leading-6 text-[#6B4A2E]">
+              <strong>{row.related_region_name}</strong> · {formatDateTime(row.created_at)}
+              <p>{row.message_content}</p>
+            </article>
+          ))}
         </div>
-        <span className={`inline-flex items-center gap-1 rounded-full ${badge.bg} ${badge.text} px-2 py-1 text-[10px] font-extrabold`}>
-          <ShieldCheck className="h-2.5 w-2.5" />
-          {reviewLabels[status]}
-        </span>
+        <div className="max-h-64 space-y-2 overflow-y-auto">
+          <h3 className="text-sm font-bold text-brand-deep">الخطط والمشاريع المسندة إليّ</h3>
+          {plans.data?.length === 0 && <p className="text-xs text-muted">لا توجد مشاريع مسندة.</p>}
+          {plans.data?.map(row => (
+            <article key={row.id} className="rounded-xl border border-line p-3 text-xs leading-6 text-[#6B4A2E]">
+              <strong>{row.project_name}</strong> · {row.region_name}
+              <p>{formatDateTime(row.created_at)} · {formatBudget(Number(row.allocated_budget))}</p>
+              <span className={`rounded-full px-2 py-1 font-bold ${reportStyles[row.status].bg} ${reportStyles[row.status].text}`}>{projectLabels[row.status]}</span>
+            </article>
+          ))}
+        </div>
       </div>
-      <div className="mt-3 rounded-xl bg-[#FAF3E8] p-3">
-        {confidence == null ? <span className="text-[11px] font-semibold text-[#96754F]">ثقة النموذج · غير محدد</span>
-          : <ConfidenceBar confidence={confidence} reduceMotion={reduceMotion} />}
-      </div>
-      <div className="mt-3 flex flex-wrap gap-1.5 border-t border-[#E5D5BF]/60 pt-3">
-        <Link to={'/damage-analysis?asset_id=' + row.id}
-          className="ml-auto flex items-center gap-1 rounded-lg border border-[#4A6372]/30 bg-[#4A6372]/10 px-2.5 py-1.5 text-[10px] font-bold text-[#4A6372] transition hover:bg-[#4A6372]/20">
-          <Eye className="h-3 w-3" />
-          مراجعة
-        </Link>
-      </div>
-    </article>
+    </section>
   );
 }
 
@@ -669,9 +676,10 @@ export default function PendingReviewsPage({ userRole }: PendingReviewsPageProps
   const { user } = useAuth();
   const canSeeProjects = userRole === 'gov_employee' || userRole === 'admin';
   const canSeeTasks = canSeeProjects || userRole === 'field_team';
-  const canReview = userRole === 'engineer';
-  const [activeTab, setActiveTab] = useState<ReviewTab>(canReview ? 'pending' : canSeeProjects ? 'gov' : 'field');
-  const live = activeTab === 'pending';
+  const isEngineer = userRole === 'engineer';
+  const [activeTab, setActiveTab] = useState<ReviewTab>(isEngineer || canSeeProjects ? 'gov' : 'field');
+  const engineerReports = useEngineerReports(isEngineer ? user?.id : undefined);
+  const showingEngineerReports = isEngineer && activeTab === 'gov';
   const employees = useQuery({
     queryKey: ['employee-reports', user?.id], queryFn: () => getEmployeeReports(),
     enabled: canSeeProjects, gcTime: 0, retry: 1,
@@ -680,18 +688,10 @@ export default function PendingReviewsPage({ userRole }: PendingReviewsPageProps
     queryKey: ['field-team-reports', user?.id], queryFn: () => getFieldTeamReports(),
     enabled: canSeeTasks, gcTime: 0, retry: 1,
   });
-  const pending = useQuery({
-    queryKey: ['pending-assessments', user?.id], enabled: canReview,
-    queryFn: () => getPendingAssessments(),
-    gcTime: 0,
-    retry: 1,
-  });
-  const assessments = pending.data ?? emptyAssessments;
   const [status, setStatus] = useState('');
-  const [level, setLevel] = useState('');
   const [assignee, setAssignee] = useState('');
   const [region, setRegion] = useState('');
-  const current = live ? pending : activeTab === 'gov' ? employees : team;
+  const current = activeTab === 'gov' ? employees : team;
   const govReports = useMemo(() => (employees.data ?? []).map(employeeCard), [employees.data]);
   const fieldReports = useMemo(() => (team.data ?? []).map(fieldCard), [team.data]);
   const [selectedReport, setSelectedReport] = useState<ReviewReport | null>(null);
@@ -703,7 +703,6 @@ export default function PendingReviewsPage({ userRole }: PendingReviewsPageProps
   const [confidenceFilter, setConfidenceFilter] = useState<ConfidenceFilter>('all');
   const [sectorFilter, setSectorFilter] = useState<string>('all');
   const [sortKey, setSortKey] = useState<SortKey>('recent');
-  const [page, setPage] = useState(0);
   const [showFilters, setShowFilters] = useState(false);
 
   /* ---------- Bulk ---------- */
@@ -794,38 +793,6 @@ export default function PendingReviewsPage({ userRole }: PendingReviewsPageProps
     return sorted;
   }, [activeTab, govReports, fieldReports, query, confidenceFilter, sectorFilter, sortKey, status, region, assignee]);
 
-  const regions = useMemo(() => Array.from(new Map(
-    assessments.map(row => [row.p_code, row.p_code_name])
-  )), [assessments]);
-
-  const visibleAssessments = useMemo(() => {
-    const term = query.trim().toLowerCase();
-    const rows = assessments.filter(row => {
-      if (status && (row.status || 'pending') !== status) return false;
-      if (level && (row.damage_level || 'null') !== level) return false;
-      if (region && row.p_code !== region) return false;
-      const confidence = confidenceOf(row);
-      if (confidenceFilter !== 'all' && (confidence == null || !matchConfidence(confidence, confidenceFilter))) return false;
-      return !term || [row.id, row.p_code_name, row.engineer_notes].join(' ').toLowerCase().includes(term);
-    });
-    if (sortKey === 'oldest') rows.reverse();
-    if (sortKey === 'confidence-asc' || sortKey === 'confidence-desc') {
-      rows.sort((a, b) => {
-        const x = confidenceOf(a);
-        const y = confidenceOf(b);
-        if (x == null || y == null) return Number(x == null) - Number(y == null);
-        return sortKey === 'confidence-asc' ? x - y : y - x;
-      });
-    }
-    return rows;
-  }, [assessments, query, confidenceFilter, status, level, region, sortKey]);
-
-  const pageCount = Math.ceil(visibleAssessments.length / pageSize);
-  const currentPage = Math.max(0, Math.min(page, pageCount - 1));
-  useEffect(() => {
-    setPage(0);
-  }, [query, confidenceFilter, status, level, region, sortKey]);
-
   /* ---------- Actions ---------- */
   const openAction = (report: ReviewReport, action: ModalAction) => {
     setSelectedReport(report);
@@ -865,19 +832,17 @@ export default function PendingReviewsPage({ userRole }: PendingReviewsPageProps
     setConfidenceFilter('all');
     setSectorFilter('all');
     setStatus('');
-    setLevel('');
     setRegion('');
     setAssignee('');
   };
 
   const hasActiveFilters =
-    query.trim() !== '' || confidenceFilter !== 'all' || Boolean(status || level || region || assignee) || sectorFilter !== 'all';
+    query.trim() !== '' || confidenceFilter !== 'all' || Boolean(status || region || assignee) || sectorFilter !== 'all';
 
   const reports = filtered;
-  const totalPending = pending.data?.length ?? '—';
-  const govCount = employees.data?.length ?? '—';
+  const govCount = isEngineer ? engineerReports.count : employees.data?.length ?? '—';
   const fieldCount = team.data?.length ?? '—';
-  const scores = (live ? assessments.map(confidenceOf) : [...govReports, ...fieldReports].map(r => r.confidence))
+  const scores = [...govReports, ...fieldReports].map(r => r.confidence)
     .filter(n => n !== null);
   const lowCount = scores.filter(n => n < 0.7).length;
   const average = scores.length ? Math.round(scores.reduce((sum, n) => sum + n, 0) * 100 / scores.length) + '%' : '—';
@@ -911,10 +876,6 @@ export default function PendingReviewsPage({ userRole }: PendingReviewsPageProps
               <p className="mt-2 max-w-xl text-sm text-white/70">
                 راجع تقارير الموظفين والفرق الميدانية، وقارن تصنيف الذكاء الاصطناعي بدرجة الثقة.
               </p>
-            </div>
-            <div className="rounded-xl border border-white/15 bg-white/10 px-4 py-2.5 text-center backdrop-blur">
-              <p className="text-[10px] font-bold text-white/60">إجمالي المراجعات المعلقة</p>
-              <p className="mt-0.5 text-2xl font-extrabold tabular-nums">{totalPending}</p>
             </div>
           </div>
         </motion.header>
@@ -955,16 +916,16 @@ export default function PendingReviewsPage({ userRole }: PendingReviewsPageProps
             {([
               { id: 'gov', label: 'تقارير الموظفين', icon: Building2, count: govCount },
               { id: 'field', label: 'تقارير الفريق الميداني', icon: Users, count: fieldCount },
-              { id: 'pending', label: 'التقييمات المعلقة', icon: ShieldCheck, count: totalPending },
             ] as const).map((tab) => {
               const Icon = tab.icon;
               const selected = activeTab === tab.id;
               return (
                 <button
                   key={tab.id}
+                  id={tab.id === 'gov' ? 'employee-reports-tab' : undefined}
                   role="tab"
                   aria-selected={selected}
-                  disabled={tab.id === 'gov' ? !canSeeProjects : tab.id === 'field' ? !canSeeTasks : !canReview}
+                  disabled={tab.id === 'gov' ? !(canSeeProjects || isEngineer) : !canSeeTasks}
                   onClick={() => {
                     if (tab.id !== activeTab) {
                       setSelectedIds(new Set());
@@ -998,10 +959,10 @@ export default function PendingReviewsPage({ userRole }: PendingReviewsPageProps
             })}
           </div>
 
-          {!live && <p role="status" className="text-[10px] text-[#96754F]">التقارير للقراءة فقط</p>}
+          <p role="status" className="text-[10px] text-[#96754F]">التقارير للقراءة فقط</p>
 
           {/* Toolbar */}
-          <div className="rounded-xl border border-[#E5D5BF] bg-white p-2.5 shadow-sm">
+          {!showingEngineerReports && <div className="rounded-xl border border-[#E5D5BF] bg-white p-2.5 shadow-sm">
             <div className="flex flex-wrap items-center gap-2">
               <div className="relative min-w-[180px] flex-1">
                 <Search className="pointer-events-none absolute right-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#96754F]" />
@@ -1054,7 +1015,7 @@ export default function PendingReviewsPage({ userRole }: PendingReviewsPageProps
                 {activeTab === 'gov' && <option value="budget">الميزانية</option>}
               </select>
 
-              {!live && selectedIds.size > 0 && (
+              {selectedIds.size > 0 && (
                 <button
                   onClick={readOnlyNotice}
                   className="flex h-9 items-center gap-1 rounded-lg bg-gradient-to-l from-[#6B7A4A] to-[#4D5938] px-3 text-[11px] font-bold text-white shadow-sm transition hover:shadow-md"
@@ -1089,13 +1050,11 @@ export default function PendingReviewsPage({ userRole }: PendingReviewsPageProps
                         {f === 'all' ? 'الكل' : f === 'high' ? 'مرتفعة' : f === 'medium' ? 'متوسطة' : 'منخفضة'}
                       </button>
                     ))}
-                    {!live && (
-                      <select aria-label="حالة التقرير" className={filterStyle} value={status} onChange={e => setStatus(e.target.value)}>
-                        <option value="">كل الحالات</option>
-                        {Object.entries(activeTab === 'gov' ? projectLabels : fieldLabels).map(([id, label]) =>
-                          <option key={id} value={id}>{label}</option>)}
-                      </select>
-                    )}
+                    <select aria-label="حالة التقرير" className={filterStyle} value={status} onChange={e => setStatus(e.target.value)}>
+                      <option value="">كل الحالات</option>
+                      {Object.entries(activeTab === 'gov' ? projectLabels : fieldLabels).map(([id, label]) =>
+                        <option key={id} value={id}>{label}</option>)}
+                    </select>
                     {activeTab === 'field' && (
                       <>
                         <select aria-label="الفريق الميداني" className={filterStyle} value={assignee} onChange={e => setAssignee(e.target.value)}>
@@ -1129,24 +1088,6 @@ export default function PendingReviewsPage({ userRole }: PendingReviewsPageProps
                         ))}
                       </>
                     )}
-                    {live && (
-                      <>
-                        <select aria-label="الحالة" className={filterStyle} value={status} onChange={e => setStatus(e.target.value)}>
-                          <option value="">كل الحالات</option>
-                          {(['pending', 'revision_requested', 'field_verification'] as const).map(key =>
-                            <option key={key} value={key}>{reviewLabels[key]}</option>)}
-                        </select>
-                        <select aria-label="درجة الضرر" className={filterStyle} value={level} onChange={e => setLevel(e.target.value)}>
-                          <option value="">كل درجات الضرر</option>
-                          <option value="null">غير محدد</option>
-                          {Object.entries(levelLabels).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
-                        </select>
-                        <select aria-label="المنطقة" className={filterStyle} value={region} onChange={e => setRegion(e.target.value)}>
-                          <option value="">كل المناطق</option>
-                          {regions.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
-                        </select>
-                      </>
-                    )}
                     {hasActiveFilters && (
                       <button
                         onClick={resetFilters}
@@ -1160,13 +1101,10 @@ export default function PendingReviewsPage({ userRole }: PendingReviewsPageProps
                 </motion.div>
               )}
             </AnimatePresence>
-          </div>
+          </div>}
 
           {/* Select all */}
-          {live && pending.data && (
-            <span className="text-[10px] text-[#96754F]">{visibleAssessments.length} من {totalPending}</span>
-          )}
-          {!live && filtered.length > 0 && (
+          {filtered.length > 0 && (
             <div className="flex items-center gap-2 px-1">
               <button
                 onClick={handleSelectAll}
@@ -1189,11 +1127,13 @@ export default function PendingReviewsPage({ userRole }: PendingReviewsPageProps
         {/* ============ RESULTS ============ */}
         <section>
           <AnimatePresence mode="wait">
-            {current.isPending || current.isError ? (
+            {showingEngineerReports ? (
+              <EngineerReports key="engineer-reports" {...engineerReports} />
+            ) : current.isPending || current.isError ? (
               <div role={current.isError ? 'alert' : 'status'} className="rounded-2xl border border-[#E5D5BF] bg-white p-12 text-center shadow-sm">
-                {current.isPending ? (live ? 'جارٍ تحميل التقييمات...' : 'جارٍ تحميل التقارير...') : (
+                {current.isPending ? 'جارٍ تحميل التقارير...' : (
                   <>
-                    <p className="mt-1 text-sm text-[#96754F]">{live ? 'تعذّر تحميل التقييمات المعلقة' : 'تعذّر تحميل التقارير'}</p>
+                    <p className="mt-1 text-sm text-[#96754F]">تعذّر تحميل التقارير</p>
                     <button onClick={() => void current.refetch()}
                       className="mt-4 rounded-lg bg-gradient-to-l from-[#B87333] to-[#6B3A1F] px-4 py-2 text-sm font-bold text-white shadow-md transition hover:shadow-lg">
                       إعادة المحاولة
@@ -1201,19 +1141,7 @@ export default function PendingReviewsPage({ userRole }: PendingReviewsPageProps
                   </>
                 )}
               </div>
-            ) : live && visibleAssessments.length > 0 ? (
-              <div key="pending" className="space-y-3">
-                {pageCount > 1 && (
-                  <nav aria-label="صفحات التقييمات" className="flex items-center justify-between gap-2 text-sm text-muted">
-                    <button className={filterStyle} disabled={!currentPage} onClick={() => setPage(currentPage - 1)}>السابق</button>
-                    <span aria-live="polite">صفحة {currentPage + 1} من {pageCount}</span>
-                    <button className={filterStyle} disabled={currentPage + 1 >= pageCount} onClick={() => setPage(currentPage + 1)}>التالي</button>
-                  </nav>
-                )}
-                {visibleAssessments.slice(currentPage * pageSize, (currentPage + 1) * pageSize).map(row =>
-                  <AssessmentCard key={row.id} row={row} reduceMotion={reduceMotion} />)}
-              </div>
-            ) : !live && reports.length > 0 ? (
+            ) : reports.length > 0 ? (
               <motion.div
                 key={activeTab}
                 initial={{ opacity: 0 }}
@@ -1244,9 +1172,9 @@ export default function PendingReviewsPage({ userRole }: PendingReviewsPageProps
                 <div className="mx-auto mb-4 grid h-16 w-16 place-items-center rounded-2xl bg-[#6B7A4A]/10 text-[#6B7A4A]">
                   <CheckCircle className="h-8 w-8" />
                 </div>
-                <h2 className="text-lg font-bold text-[#2D1B0E]">{live ? 'لا توجد تقارير معلقة' : 'لا توجد تقارير'}</h2>
+                <h2 className="text-lg font-bold text-[#2D1B0E]">لا توجد تقارير</h2>
                 <p className="mt-1 text-sm text-[#96754F]">
-                  {hasActiveFilters ? 'جرّب مسح الفلاتر' : live ? 'تمت مراجعة جميع التقارير' : '—'}
+                  {hasActiveFilters ? 'جرّب مسح الفلاتر' : '—'}
                 </p>
                 {hasActiveFilters && (
                   <button

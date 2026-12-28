@@ -95,7 +95,8 @@ export default function Topbar({ onOpenMobileMenu, onNotifications }: TopbarProp
       if (!active) return;
       onNotifications?.(rows);
       setNotifications(rows.map(row => ({
-        id: row.id, title: row.notification_type, detail: row.message_content,
+        id: row.id, title: row.notification_type === 'analysis_needed' ? 'طلب تحليل أضرار'
+          : row.notification_type === 'project_created' ? 'مشروع جديد' : row.notification_type, detail: row.message_content,
         time: new Date(row.created_at).toLocaleString('ar-SY'), unread: !row.is_read,
         tone: /hazard|budget|revision/.test(row.notification_type) ? 'warning'
           : /completed|approved/.test(row.notification_type) ? 'success' : 'info',
