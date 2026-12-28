@@ -11,7 +11,7 @@ type Task = {
   id: string; asset: string; location: string; coordinates: [number, number];
   status: 'pending' | 'in_progress' | 'completed'; assigned_user_name?: string;
   priority: 'high' | 'medium' | 'low'; due_date?: string; created_at?: string;
-  security_warning: string; asset_damage: string | null;
+  recheck_reason: string; security_warning: string; asset_damage: string | null;
 };
 type Audit = { id: string; user_name: string; role_name?: string; action_type: string; timestamp: string };
 export type Notice = { related_region: string | null; related_region_name: string | null; id: string; notification_type: string; message_content: string; created_at: string; is_read: boolean };
@@ -175,6 +175,9 @@ export function uploadSatelliteImage(file: File, extraFields: SatelliteFields, s
   return request<SatelliteUpload>(geo + 'satellite-uploads/', { method: 'POST', body, signal });
 }
 
+export const getAssetOptions = () =>
+  request<{ id: string; p_code: string; area_sqm: number; p_code__governorate_district: string }[]>(
+    geo + 'assets/?fields=options');
 export const getAssets = (level?: DamageLevel) =>
   request<FeatureCollection>(geo + 'assets/' + (level ? '?damage_level=' + level : ''));
 export const getFacilities = () => request<FeatureCollection>(geo + 'facilities/');
@@ -183,8 +186,18 @@ export const getAuditLogs = () => request<Audit[]>(assessments + 'audit-logs/');
 export const getFieldTasks = (assignedUser?: string) =>
   request<Task[]>(assessments + 'field-tasks/' + (assignedUser ? '?assigned_user=' + encodeURIComponent(assignedUser) : ''));
 export const getMyFieldTasks = () => request<Task[]>(assessments + 'field-tasks/my/');
-export const completeFieldTask = (id: string, data: Payload = {}) =>
-  request<Task>(assessments + 'field-tasks/' + id + '/complete/', json(data, 'PATCH'));
+export function completeFieldTask(id: string, data: Record<string, string>, image?: File) {
+  const url = assessments + 'field-tasks/' + id + '/complete/';
+  if (!image) return request<Task>(url, json(data, 'PATCH'));
+  const body = new FormData();
+  for (const [key, value] of Object.entries(data)) {
+    if (key !== 'drone_image_path') body.append(key, value);
+  }
+  body.append('image', image);
+  return request<Task>(url, { method: 'PATCH', body });
+}
+export const rejectFieldReport = (id: string, reason: string) =>
+  request<Task>(assessments + 'field-tasks/' + id + '/reject-reverify/', json({ reason }));
 export const updateFieldTask = (id: string, status: Task['status']) =>
   request<Task>(assessments + 'field-tasks/' + id + '/', json({ status }, 'PATCH'));
 export const createFieldTask = (data: Payload) => request(assessments + 'field-tasks/', json(data));
@@ -257,6 +270,7 @@ export type EmployeeReport = {
   created_at: string | null; last_report_at: string | null;
 };
 export type FieldTeamReport = {
+  approved_report__id: string | null;
   id: string; asset_id: string; p_code: string; p_code_name: string; area_sqm: number;
   assigned_user: string | null; assigned_user_name: string | null;
   status: Task['status']; damage_level: DamageLevel | null; observed_damage: DamageLevel | '';
@@ -343,11 +357,18 @@ export const exportAssessments = async (format: 'csv' | 'geojson') =>
   (await sendRequest(damage + 'export/?format=' + format, {}, true)).blob();
 
 export type DamageSummary = {
+  verification?: {
+    task_id: string; asset_id: string; area_sqm: string; damage_level: DamageLevel | null;
+    confidence: string | null; engineer_notes: string; observed_damage: DamageLevel | '';
+    field_team: string | null; field_notes: string; security_warning: string;
+    drone_image_path: string; completed_at: string | null;
+  };
   id: string; governorate_district: string; p_code: string;
   total: number; analyzed: number; damaged_area: string;
   intact: number; minor: number; major: number; destroyed: number;
 };
 export type RegionReport = {
+  field_image_url: string | null;
   id: string; engineer: string; results: DamageSummary; notes: string; created_at: string;
 };
 const regionReports = assessments + 'region-damage-reports/';
@@ -355,5 +376,7 @@ export const getRegionReports = () => request<RegionReport[]>(regionReports);
 export const getReportOptions = () => request<{
   regions: DamageSummary[]; employees: { id: string; username: string }[];
 }>(regionReports + 'options/');
+export const approveFieldReport = (field_task: string, recipient: string, notes: string) =>
+  request<RegionReport>(regionReports, json({ field_task, recipient, notes }));
 export const sendRegionReport = (payload: { region: string; recipient: string; notes: string }) =>
   request<RegionReport>(regionReports, json(payload));

@@ -63,6 +63,28 @@ const formatDate = (d: string) =>
 /* ============================================================
    Download helper
    ============================================================ */
+const levels = { intact: 'سليم', minor: 'ضرر طفيف', major: 'ضرر كبير', destroyed: 'مدمر' };
+
+function VerificationSummary({ report }: { report: Report }) {
+  const field = report.results.verification;
+  if (!field) return null;
+  return (
+    <section className="space-y-2 break-words rounded-xl border border-[#E5D5BF] bg-[#FAF3E8] p-4 text-sm text-[#6B4A2E]">
+      <h3 className="font-extrabold">تقرير التحقق الميداني المعتمد</h3>
+      <p>الأصل · {field.asset_id} · {field.area_sqm} م²</p>
+      <p>نتيجة تحليل الضرر · {field.damage_level ? levels[field.damage_level] : 'بانتظار التحليل'}</p>
+      {field.engineer_notes && <p>ملاحظات التقييم · {field.engineer_notes}</p>}
+      <p>الفريق الميداني · {field.field_team || 'غير محدد'} · {field.completed_at && formatDate(field.completed_at)}</p>
+      <p>درجة الضرر الميدانية · {field.observed_damage ? levels[field.observed_damage] : 'غير محددة'}</p>
+      {field.security_warning && <p>سبب التحقق · {field.security_warning}</p>}
+      <p className="whitespace-pre-wrap">ملاحظات الفريق · {field.field_notes || '—'}</p>
+      {report.field_image_url && <a className="block" href={report.field_image_url} target="_blank" rel="noopener noreferrer">
+        <img src={report.field_image_url} alt="صورة التحقق الميداني" className="max-h-64 w-full rounded-xl object-contain" />
+      </a>}
+    </section>
+  );
+}
+
 const downloadReport = (report: Report) => {
   const data = report.results;
   const rows = [
@@ -70,6 +92,14 @@ const downloadReport = (report: Report) => {
     [data.governorate_district, data.p_code, report.engineer, report.date, data.total, data.analyzed,
       data.total - data.analyzed, data.intact, data.minor, data.major, data.destroyed, data.damaged_area, report.notes],
   ];
+  const field = data.verification;
+  if (field) {
+    rows[0].push('الأصل', 'المساحة', 'نتيجة التحليل', 'ملاحظات التقييم', 'الفريق', 'درجة الضرر الميدانية',
+      'تاريخ التحقق', 'سبب التحقق', 'ملاحظات الفريق', 'رابط الصورة');
+    rows[1].push(field.asset_id, field.area_sqm, field.damage_level ? levels[field.damage_level] : 'بانتظار التحليل',
+      field.engineer_notes, field.field_team ?? '', field.observed_damage ? levels[field.observed_damage] : '',
+      field.completed_at ?? '', field.security_warning, field.field_notes, report.field_image_url ?? '');
+  }
   const csv = rows.map(row => row.map(value => {
     const text = String(value).replace(/"/g, '""');
     return '"' + (/^\s*[=+@-]/.test(text) ? "'" : '') + text + '"';
@@ -90,10 +120,10 @@ export default function ReportsPage({ userRole }: ReportsPageProps) {
   const shouldReduceMotion = useReducedMotion() ?? false;
 
   const { user } = useAuth();
-  const inbox = useQuery({ queryKey: ['region-reports', user?.id], queryFn: getRegionReports, gcTime: 0 });
+  const inbox = useQuery({ queryKey: ['region-reports', user?.id], queryFn: getRegionReports, gcTime: 0, refetchInterval: 15000 });
   const reports = useMemo<Report[]>(() => (inbox.data ?? []).map(row => ({
     ...row, date: row.created_at, format: 'CSV',
-    title: 'نتائج تحليل أضرار ' + row.results.governorate_district,
+    title: (row.results.verification ? 'تحليل الأضرار والتحقق الميداني · ' : 'نتائج تحليل أضرار ') + row.results.governorate_district,
     region: row.results.governorate_district + ' · ' + row.results.p_code,
     type: row.results.total === row.results.analyzed ? 'complete' : 'partial',
   })), [inbox.data]);
@@ -715,6 +745,7 @@ function ReportViewModal({
           </div>
 
           <Summary data={report.results} />
+          <VerificationSummary report={report} />
           {report.notes && <p className="whitespace-pre-wrap break-words text-sm text-muted">ملاحظات المهندس: {report.notes}</p>}
         </div>
 

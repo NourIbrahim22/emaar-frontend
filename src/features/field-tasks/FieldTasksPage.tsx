@@ -1,4 +1,7 @@
-import { getMyFieldTasks, completeFieldTask, updateFieldTask } from '../../lib/api';
+import { useQuery } from '@tanstack/react-query';
+import { useAuth } from '../../contexts/AuthContext';
+import { VerificationReport } from './VerificationReport';
+import { getMyFieldTasks, updateFieldTask } from '../../lib/api';
 import { useMemo, useState, useEffect, useRef } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import {
@@ -46,6 +49,7 @@ interface FieldTask {
   location: string;
   coordinates: { lat: number; lng: number };
   reason: string;
+  recheck: boolean;
   priority: TaskPriority;
   status: TaskStatus;
   due_date: string;
@@ -113,21 +117,38 @@ const itemVariants = {
 export default function FieldTasksPage({ userRole }: FieldTasksPageProps) {
   const shouldReduceMotion = useReducedMotion() ?? false;
 
-  const [tasks, setTasks] = useState<FieldTask[]>([]);
-  useEffect(() => {
-    getMyFieldTasks().then(rows => setTasks(rows.map(row => ({
+  const { user } = useAuth();
+  const [reportTask, setReportTask] = useState<FieldTask | null>(null);
+  const [message, setMessage] = useState('');
+  const { data: tasks = [], isLoading, isError, refetch: loadTasks } = useQuery({
+    queryKey: ['my-field-tasks', user?.id],
+    queryFn: getMyFieldTasks,
+    enabled: Boolean(user?.id),
+    gcTime: 0,
+    refetchInterval: 10000,
+    refetchOnWindowFocus: 'always',
+    select: (rows): FieldTask[] => rows.map(row => ({
       id: row.id, assessment_id: row.asset, location: row.location,
       coordinates: { lng: row.coordinates[0], lat: row.coordinates[1] },
-      reason: row.security_warning || '—', status: row.status,
+      recheck: Boolean(row.recheck_reason),
+      reason: [row.recheck_reason && 'إعادة تحقق · سبب الرفض: ' + row.recheck_reason, row.security_warning]
+        .filter(Boolean).join(' · ') || '—', status: row.status,
       priority: row.priority, due_date: row.due_date ?? '', created_at: row.created_at ?? '',
       assigned_to: row.assigned_user_name ?? '—',
-    })))).catch(console.error);
-  }, []);
+    })),
+  });
   const [filter, setFilter] = useState<StatusFilter>('all');
   const [query, setQuery] = useState('');
   const [viewMode, setViewMode] = useState<ViewMode>('grid');
-  const [sortKey, setSortKey] = useState<SortKey>('priority');
-  const [selectedTask, setSelectedTask] = useState<FieldTask | null>(null);
+  const [sortKey, setSortKey] = useState<SortKey>('recent');
+  const [openTaskId, setOpenTaskId] = useState<string | null>(null);
+  const selectedTask = tasks.find(task => task.id === openTaskId) ?? null;
+  const setSelectedTask = (task: FieldTask | null) => setOpenTaskId(task?.id ?? null);
+  useEffect(() => {
+    if (!message) return;
+    const timer = window.setTimeout(() => setMessage(''), 5000);
+    return () => window.clearTimeout(timer);
+  }, [message]);
   const [showFilters, setShowFilters] = useState(false);
   const [priorityFilter, setPriorityFilter] = useState<TaskPriority | 'all'>('all');
 
@@ -176,6 +197,7 @@ export default function FieldTasksPage({ userRole }: FieldTasksPageProps) {
         (t) =>
           t.id.toLowerCase().includes(q) ||
           t.location.toLowerCase().includes(q) ||
+          t.reason.toLowerCase().includes(q) ||
           t.assigned_to.toLowerCase().includes(q) ||
           t.assessment_id.includes(q)
       );
@@ -191,7 +213,8 @@ export default function FieldTasksPage({ userRole }: FieldTasksPageProps) {
         sorted.sort((a, b) => +new Date(a.due_date) - +new Date(b.due_date));
         break;
       case 'recent':
-        sorted.sort((a, b) => +new Date(b.created_at) - +new Date(a.created_at));
+        sorted.sort((a, b) => Number(b.recheck) - Number(a.recheck)
+          || +new Date(b.created_at) - +new Date(a.created_at));
         break;
       case 'location':
         sorted.sort((a, b) => a.location.localeCompare(b.location, 'ar'));
@@ -203,18 +226,16 @@ export default function FieldTasksPage({ userRole }: FieldTasksPageProps) {
   /* ---------- Actions ---------- */
   const updateStatus = async (taskId: string, status: TaskStatus) => {
     try {
-      if (status === 'completed') await completeFieldTask(taskId);
-      else await updateFieldTask(taskId, status);
+      if (status === 'completed') {
+        if (selectedTask?.status !== 'completed') setReportTask(selectedTask);
+        return;
+      }
+      await updateFieldTask(taskId, status);
     } catch (error) {
       window.alert(String(error));
       return;
     }
-    setTasks((prev) =>
-      prev.map((t) => (t.id === taskId ? { ...t, status } : t))
-    );
-    if (selectedTask?.id === taskId) {
-      setSelectedTask((prev) => (prev ? { ...prev, status } : null));
-    }
+    void loadTasks();
   };
 
   const resetFilters = () => {
@@ -231,6 +252,14 @@ export default function FieldTasksPage({ userRole }: FieldTasksPageProps) {
      ============================================================ */
   return (
     <MainLayout userRole={userRole}>
+      {message && <p role="status" className="p-3 font-bold text-[#6B4A2E]">{message}</p>}
+      {reportTask && <VerificationReport taskId={reportTask.id} location={reportTask.location}
+        close={() => setReportTask(null)} sent={() => {
+          setSelectedTask(null);
+          setReportTask(null);
+          setMessage('تم إرسال تقرير التحقق');
+          void loadTasks();
+        }} />}
       <motion.main
         dir="rtl"
         className="space-y-6 pb-8"
@@ -481,7 +510,13 @@ export default function FieldTasksPage({ userRole }: FieldTasksPageProps) {
 
         {/* ============ RESULTS ============ */}
         <AnimatePresence mode="wait">
-          {filteredTasks.length === 0 ? (
+          {isLoading ? (
+            <p role="status" key="loading" className="p-4 text-center text-[#6B4A2E]">جارٍ تحميل المهام الميدانية...</p>
+          ) : isError && !tasks.length ? (
+            <p role="alert" key="error" className="p-4 text-center text-[#6B4A2E]">
+              تعذّر تحميل المهام الميدانية. <button className="underline" onClick={() => void loadTasks()}>إعادة المحاولة</button>
+            </p>
+          ) : filteredTasks.length === 0 ? (
             <motion.div
               key="empty"
               initial={{ opacity: 0 }}
@@ -880,7 +915,7 @@ function TaskDetailsDrawer({
                     }`}
                   >
                     <Icon className="h-3.5 w-3.5" />
-                    {st.label}
+                    {s === 'completed' && !active ? 'إرسال تقرير التحقق' : st.label}
                   </button>
                 );
               })}

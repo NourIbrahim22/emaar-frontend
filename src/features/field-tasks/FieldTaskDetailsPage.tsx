@@ -1,5 +1,8 @@
+import { FieldPhoto } from './VerificationReport';
 import { getMyFieldTasks, completeFieldTask } from '../../lib/api';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { useAuth } from '../../contexts/AuthContext';
 import { useParams, Link } from 'react-router-dom';
 import { ArrowRight, UploadCloud, AlertTriangle, CheckCircle, Send } from 'lucide-react';
 import MainLayout from '../../components/layout/MainLayout';
@@ -13,25 +16,34 @@ interface FieldTaskDetailsPageProps {
 
 export default function FieldTaskDetailsPage({ userRole }: FieldTaskDetailsPageProps) {
   const { id } = useParams();
-  const [reportSubmitted, setReportSubmitted] = useState(false);
+  const { user } = useAuth();
   const [damageLevel, setDamageLevel] = useState('major');
+  const [image, setImage] = useState<File>();
+  const [imagePath, setImagePath] = useState('');
+  const [sending, setSending] = useState(false);
   const [notes, setNotes] = useState('');
 
-  const [task, setTask] = useState<Awaited<ReturnType<typeof getMyFieldTasks>>[number]>();
-  useEffect(() => {
-    getMyFieldTasks().then(rows => setTask(rows.find(row => row.id === id))).catch(console.error);
-  }, [id]);
+  const { data: task, refetch } = useQuery({
+    queryKey: ['my-field-tasks', user?.id], queryFn: getMyFieldTasks,
+    enabled: Boolean(user?.id), gcTime: 0, refetchInterval: 10000, refetchOnWindowFocus: 'always',
+    select: rows => rows.find(row => row.id === id),
+  });
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!task) return;
+    if (!task || sending || task.status === 'completed') return;
+    setSending(true);
     try {
-      // TODO(MinIO): attach uploaded field images when storage is ready.
-      await completeFieldTask(task.id, { field_notes: notes,
-        observed_damage: damageLevel === 'no_damage' ? 'intact' : damageLevel });
-      setReportSubmitted(true);
+      await completeFieldTask(task.id, { notes: notes.trim(), drone_image_path: imagePath.trim(),
+        observed_damage: damageLevel === 'no_damage' ? 'intact' : damageLevel }, image);
+      setImage(undefined);
+      setNotes('');
+      setImagePath('');
+      await refetch();
     } catch (error) {
       window.alert(String(error));
+    } finally {
+      setSending(false);
     }
   };
 
@@ -53,6 +65,11 @@ export default function FieldTaskDetailsPage({ userRole }: FieldTaskDetailsPageP
             <Card>
               <h3 className="text-lg font-bold text-slate-800 mb-4">معلومات المهمة</h3>
               <div className="space-y-3 text-sm">
+                {task?.recheck_reason && (
+                  <p className="whitespace-pre-wrap break-words rounded-xl bg-amber-50 p-3 font-bold text-[#6B3A1F]">
+                    إعادة تحقق · سبب الرفض: {task.recheck_reason}
+                  </p>
+                )}
                 <div className="flex justify-between">
                   <span className="text-slate-500">رقم المهمة:</span>
                   <span className="font-bold text-slate-800">{id}</span>
@@ -74,10 +91,10 @@ export default function FieldTaskDetailsPage({ userRole }: FieldTaskDetailsPageP
           </div>
 
           <div className="lg:col-span-2">
-            {reportSubmitted ? (
+            {task?.status === 'completed' ? (
               <Card className="text-center py-12">
                 <CheckCircle className="h-16 w-16 text-green-500 mx-auto mb-4" />
-                <h3 className="text-2xl font-bold text-slate-800 mb-2">تم إرسال التقرير بنجاح</h3>
+                <h3 className="text-2xl font-bold text-slate-800 mb-2">تم إرسال تقرير التحقق</h3>
                 <p className="text-slate-500">سيتم مراجعة التقرير من قبل المهندس المدني واعتماده.</p>
                 <Link to="/field-tasks" className="inline-block mt-6 text-[#9D533E] font-bold hover:underline">
                   العودة إلى قائمة المهام
@@ -88,15 +105,16 @@ export default function FieldTaskDetailsPage({ userRole }: FieldTaskDetailsPageP
                 <h3 className="text-lg font-bold text-slate-800 mb-4">تقرير التحقق الميداني</h3>
                 
                 <form onSubmit={handleSubmit} className="space-y-5">
-                  {/* Upload Photos */}
-                  <div>
-                    <label className="block text-sm font-medium text-slate-700 mb-2">صور ميدانية</label>
+
+                  <FieldPhoto image={image} onChange={setImage} />
+                  {!image && <div>
+                    <label className="block text-sm font-medium text-slate-700 mb-2">مسار صورة التحقق أو رابطها (اختياري)</label>
                     <div className="border-2 border-dashed border-slate-300 rounded-lg p-6 text-center hover:border-[#B5654A] transition cursor-pointer bg-slate-50">
                       <UploadCloud className="h-8 w-8 text-slate-400 mx-auto mb-2" />
-                      <p className="text-sm text-slate-600">اسحب الصور هنا أو انقر للتحميل</p>
-                      <p className="text-xs text-slate-400 mt-1">JPG, PNG — الحد الأقصى 10 MB</p>
+                      <input dir="ltr" aria-label="مسار صورة التحقق" maxLength={500} value={imagePath}
+                        onChange={e => setImagePath(e.target.value)} className="w-full rounded-lg border p-2" />
                     </div>
-                  </div>
+                  </div>}
 
                   <div>
                     <label className="block text-sm font-medium text-slate-700 mb-2">درجة الضرر الفعلية</label>
@@ -127,7 +145,7 @@ export default function FieldTaskDetailsPage({ userRole }: FieldTaskDetailsPageP
                     />
                   </div>
 
-                  <Button type="submit" className="w-full">
+                  <Button type="submit" disabled={!task || sending} className="w-full">
                     <Send className="h-5 w-5" />
                     إرسال التقرير للمهندس
                   </Button>

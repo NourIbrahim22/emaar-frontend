@@ -198,7 +198,8 @@ function App() {
       <Route
         path="/pending-reviews"
         element={
-          <ProtectedRoute allowedRoles={['engineer', 'admin', 'field_team']} currentUserRole={userRole}>
+          userRole === 'field_team' ? <Navigate to="/field-tasks" replace /> :
+          <ProtectedRoute allowedRoles={['engineer', 'admin']} currentUserRole={userRole}>
             <PendingReviewsPage userRole={userRole} />
           </ProtectedRoute>
         }

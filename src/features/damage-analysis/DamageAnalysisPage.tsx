@@ -428,10 +428,31 @@ export default function DamageAnalysisPage({ userRole }: DamageAnalysisPageProps
   const uploadError = before.error || after.error;
   const uploading = before.uploading || after.uploading;
   const [selectedLocation, setSelectedLocation] = useState('');
-  // Prioritize the selected region without hiding assets from other regions.
-  const assetOptions = useMemo(() => selectedLocation
-    ? [...assets].sort((a, b) => Number(b.boundary === selectedLocation) - Number(a.boundary === selectedLocation))
-    : assets, [assets, selectedLocation]);
+  const [assetSearch, setAssetSearch] = useState('');
+  const [assetLimit, setAssetLimit] = useState(100);
+  const regionCounts = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const asset of assets) counts.set(asset.boundary, (counts.get(asset.boundary) ?? 0) + 1);
+    for (const region of [...regions].sort((a, b) => (b.level ?? 0) - (a.level ?? 0))) {
+      if (region.parent) counts.set(region.parent, (counts.get(region.parent) ?? 0) + (counts.get(region.id) ?? 0));
+    }
+    return counts;
+  }, [assets, regions]);
+  const regionalAssets = useMemo(() => {
+    if (!selectedLocation) return assets;
+    const ids = new Set([selectedLocation]);
+    for (const region of [...regions].sort((a, b) => (a.level ?? 0) - (b.level ?? 0))) {
+      if (region.parent && ids.has(region.parent)) ids.add(region.id);
+    }
+    return assets.filter(a => ids.has(a.boundary));
+  }, [assets, regions, selectedLocation]);
+  const matches = useMemo(() => {
+    const query = assetSearch.trim().toLowerCase();
+    return query ? regionalAssets.filter(a => a.label.toLowerCase().includes(query)) : regionalAssets;
+  }, [regionalAssets, assetSearch]);
+  const assetOptions = matches.slice(0, assetLimit);
+  const selectedAsset = regionalAssets.find(a => a.id === assetId);
+  if (selectedAsset && !assetOptions.includes(selectedAsset)) assetOptions.unshift(selectedAsset);
   const [showSendConfirmation, setShowSendConfirmation] = useState(false);
   const [teamMember, setTeamMember] = useState('');
   const [reason, setReason] = useState('');
@@ -444,7 +465,11 @@ export default function DamageAnalysisPage({ userRole }: DamageAnalysisPageProps
     setReason('');
     setTeamMember('');
     setShowHistory(false);
-    if (id) setSelectedLocation(assets.find(a => a.id === id)?.boundary ?? '');
+    setAssetLimit(100);
+    setAssetSearch('');
+    if (id && !regionalAssets.some(a => a.id === id)) {
+      setSelectedLocation(assets.find(a => a.id === id)?.boundary ?? '');
+    }
     void analysis.selectAsset(id);
   };
 
@@ -521,6 +546,38 @@ export default function DamageAnalysisPage({ userRole }: DamageAnalysisPageProps
   }));
 
 
+  const assetPicker = (
+    <>
+      {regionalAssets.length > 100 && (
+        <input type="search" className={inputStyle} placeholder="بحث برقم الأصل أو المساحة أو المنطقة"
+          aria-label="بحث عن أصل مكاني" value={assetSearch} disabled={busy}
+          onChange={e => { setAssetSearch(e.target.value); setAssetLimit(100); }} />
+      )}
+      <select id="analysis-asset" aria-label="الأصل المكاني" className={inputStyle}
+        value={assetId} disabled={busy || !assetOptions.length} onChange={event => choose(event.target.value)}>
+        <option value="">
+          {analysis.assetStatus === 'loading' ? 'جارٍ تحميل الأصول المكانية...' :
+            analysis.assetStatus === 'error' ? 'تعذّر تحميل الأصول المكانية' :
+            !regionalAssets.length ? 'لا توجد أصول مكانية مسجلة في هذه المنطقة' :
+            !matches.length ? 'لا توجد أصول مطابقة للبحث' : 'اختر الأصل المكاني'}
+        </option>
+        {assetOptions.map(a => <option key={a.id} value={a.id}>{a.label}</option>)}
+      </select>
+      {analysis.assetStatus === 'ready' && (
+        <div role="status" className="flex flex-wrap justify-between gap-2 text-xs font-bold text-[#96754F]">
+          <span>عدد الأصول {selectedLocation ? 'في المنطقة وتوابعها' : 'في كل المناطق'} · {regionalAssets.length.toLocaleString('ar-SY')}</span>
+          {matches.length > assetLimit && (
+            <button type="button" className="text-[#6B3A1F] underline" onClick={() => setAssetLimit(n => n + 100)}>
+              عرض المزيد ({assetLimit} من {matches.length})
+            </button>
+          )}
+        </div>
+      )}
+      {analysis.assetStatus === 'error' && (
+        <Button type="button" variant="secondary" onClick={analysis.refreshAssets}>إعادة تحميل الأصول المكانية</Button>
+      )}
+    </>
+  );
   return (
     <MainLayout userRole={userRole}>
       <motion.div
@@ -690,24 +747,11 @@ export default function DamageAnalysisPage({ userRole }: DamageAnalysisPageProps
                       }}>
                       <option value="">كل المناطق</option>
                       {regions.map(region => <option key={region.id} value={region.id}>
-                        {region.governorate_district} · {region.p_code}
+                        {region.governorate_district} · {region.p_code}{analysis.assetStatus === 'ready' && ' (' + (regionCounts.get(region.id) ?? 0) + ')'}
                       </option>)}
                     </select>
                   </label>
-                  <select id="analysis-asset" aria-label="الأصل المكاني" className={inputStyle}
-                    value={assetId} disabled={busy} onChange={event => choose(event.target.value)}>
-                    <option value="">
-                      {assets.length ? 'اختر الأصل المكاني' : analysis.assetStatus === 'loading'
-                        ? 'جارٍ تحميل الأصول المكانية...' : analysis.assetStatus === 'error'
-                          ? 'تعذّر تحميل الأصول المكانية' : 'لا توجد أصول مكانية مسجلة'}
-                    </option>
-                    {assetOptions.map(a => <option key={a.id} value={a.id}>{a.label}</option>)}
-                  </select>
-                  {analysis.assetStatus === 'error' && (
-                    <Button type="button" variant="secondary" onClick={analysis.refreshAssets}>
-                      إعادة تحميل الأصول المكانية
-                    </Button>
-                  )}
+                  {assetPicker}
                   <p className="text-xs font-bold text-[#96754F]">تُرفع الصورتان تلقائياً عند اختيارهما، أو يمكنك إدخال مساري صورتين مخزنتين.</p>
                   <ImageDropzone
                     id="damage-before"
@@ -770,9 +814,10 @@ export default function DamageAnalysisPage({ userRole }: DamageAnalysisPageProps
                     >
                       <option value="">كل المناطق</option>
                       {!regions.length && <option disabled>لا توجد مناطق مسجلة</option>}
-                      {regions.map(region => <option key={region.id} value={region.id}>{region.governorate_district} · {region.p_code}</option>)}
+                      {regions.map(region => <option key={region.id} value={region.id}>{region.governorate_district} · {region.p_code}{analysis.assetStatus === 'ready' && ' (' + (regionCounts.get(region.id) ?? 0) + ')'}</option>)}
                     </select>
                   </div>
+                  {assetPicker}
                   <div className="rounded-2xl border border-amber-200 bg-amber-50/70 p-4">
                     <div className="flex items-start gap-3">
                       <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" />
@@ -1247,7 +1292,7 @@ export default function DamageAnalysisPage({ userRole }: DamageAnalysisPageProps
                         <RefreshCw className="h-4 w-4" />
                         إعادة التحليل
                       </Button>
-                      <Button
+                      {userRole === 'engineer' && <Button
                         type="button"
                         onClick={() => setShowSendConfirmation(true)}
                         disabled={teamSent || busy}
@@ -1259,17 +1304,17 @@ export default function DamageAnalysisPage({ userRole }: DamageAnalysisPageProps
                           </>
                         ) : (
                           <>
-                            <Send className="h-4 w-4" /> إرسال إلى الفريق الميداني
+                            <Send className="h-4 w-4" /> إرسال للتحقق الميداني
                           </>
                         )}
-                      </Button>
+                      </Button>}
                     </div>
                     {teamSent && (
                       <p
                         role="status"
                         className="text-center text-xs font-semibold text-[#6B7A4A]"
                       >
-                        {status}
+                        تم إرسال المهمة للفريق الميداني
                       </p>
                     )}
                   </motion.div>
@@ -1341,7 +1386,9 @@ export default function DamageAnalysisPage({ userRole }: DamageAnalysisPageProps
                 إحالة التقييم للفريق الميداني؟
               </h2>
               <p className="mt-2 text-sm leading-6 text-[#6B4A2E]">
-                سيتم تجهيز ملخص النتائج ليُراجع ميدانياً. هل تريد متابعة الإحالة؟
+                {processing || !result?.damage_level
+                  ? 'نتيجة التحليل غير جاهزة بعد. يمكنك إرسال الأصل للفريق للتحقق من الضرر ميدانياً.'
+                  : 'سيتم تجهيز ملخص النتائج ليُراجع ميدانياً. هل تريد متابعة الإحالة؟'}
               </p>
               <div className="mt-5 flex items-start gap-2.5 rounded-xl border border-amber-200 bg-amber-50/70 p-3 text-xs leading-5 text-amber-900">
                 <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
@@ -1351,8 +1398,11 @@ export default function DamageAnalysisPage({ userRole }: DamageAnalysisPageProps
                     <option value="">الفريق الميداني</option>
                     {analysis.team.map(user => <option key={user.id} value={user.id}>{user.username}</option>)}
                   </select>
-                  <input className={inputStyle} placeholder="سبب الإحالة" aria-label="سبب الإحالة"
+                  <input className={inputStyle} placeholder="سبب التحقق أو التحذير الأمني" aria-label="سبب الإحالة"
                     value={reason} onChange={e => setReason(e.target.value)} />
+                  {(!teamMember || !reason.trim()) && (
+                    <p>اختر الفريق الميداني وأدخل سبب التحقق لتفعيل الإرسال.</p>
+                  )}
                   {analysis.error && <p role="alert">{analysis.error}</p>}
                 </div>
               </div>
@@ -1367,16 +1417,16 @@ export default function DamageAnalysisPage({ userRole }: DamageAnalysisPageProps
                 </Button>
                 <Button
                   type="button"
-                  disabled={busy || !reason.trim()}
+                  disabled={busy || !teamMember || !reason.trim()}
                   onClick={async () => {
-                    if (await analysis.review('send-to-field', { reason, assigned_user: teamMember || undefined })) {
+                    if (await analysis.review('send-to-field', { reason, assigned_user: teamMember })) {
                       setShowSendConfirmation(false);
                     }
                   }}
                   className="!min-h-11 !flex-1 !rounded-xl !bg-gradient-to-l !from-[#B87333] !to-[#6B3A1F] !text-white"
                 >
                   <CheckCircle2 className="h-4 w-4" />
-                  تأكيد الإحالة
+                  إرسال
                 </Button>
               </div>
             </motion.div>

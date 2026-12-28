@@ -3,7 +3,7 @@ import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { useQuery } from '@tanstack/react-query';
 import SendRegionReport from '../reports/SendRegionReport';
 import { useAuth } from '../../contexts/AuthContext';
-import { getEngineerPlans, getNotifications, getEmployeeReports, getFieldTeamReports,
+import { rejectFieldReport, approveFieldReport, getReportOptions, getEngineerPlans, getNotifications, getEmployeeReports, getFieldTeamReports,
   type EmployeeReport, type FieldTeamReport } from '../../lib/api';
 import {
   Building2,
@@ -52,6 +52,7 @@ interface GovReport {
 
 interface FieldReport {
   source: 'field';
+  approved: boolean;
   id: string;
   assetId: string;
   location: string;
@@ -102,12 +103,12 @@ function employeeCard(row: EmployeeReport): GovReport {
 
 function fieldCard(row: FieldTeamReport): FieldReport {
   return {
-    source: 'field', id: row.id, assetId: row.asset_id, location: row.p_code_name,
+    source: 'field', approved: Boolean(row.approved_report__id), id: row.id, assetId: row.asset_id, location: row.p_code_name,
     aiClass: damageClass(row.observed_damage || row.damage_level), confidence: confidenceOf(row),
     fieldNotes: [row.field_notes, row.security_warning].filter(Boolean).join(' · ') || '—',
     status: row.status, imageUrl: row.drone_image_url,
     area: row.area_sqm, completedAt: row.completed_at, region: row.p_code || 'unknown',
-    assignee: row.assigned_user || 'unassigned', fieldDate: row.created_at || '',
+    assignee: row.assigned_user || 'unassigned', fieldDate: row.completed_at || row.created_at || '',
     fieldTeam: row.assigned_user_name || 'غير محدد',
   };
 }
@@ -187,14 +188,14 @@ const ACTION_DETAILS: Record<
   approve_send_gov: {
     title: 'اعتماد وإرسال للموظف',
     label: 'اعتماد وإرسال',
-    description: 'سيتم اعتماد التقييم وإرساله إلى موظف الإدارة للمتابعة.',
+    description: 'سيُرسل تقرير التحقق وصورته مع نتائج تحليل أضرار المنطقة المتاحة. إذا لم يكتمل التحليل سيظهر ذلك للموظف.',
     requiresReason: false,
     tone: 'success',
   },
   reject_reverify: {
     title: 'رفض وإعادة التحقق',
     label: 'رفض وإعادة تحقق',
-    description: 'سيعاد التقييم إلى الفريق الميداني للتحقق من البيانات.',
+    description: 'ستعود المهمة إلى الفريق الميداني نفسه. اكتب سبب الرفض وما يجب التحقق منه مجدداً.',
     requiresReason: true,
     tone: 'danger',
   },
@@ -423,8 +424,11 @@ function ReviewCard({
         ) : (
           <>
             <ActionButton action="reopen" onClick={() => onAction('reopen')} />
-            <ActionButton action="approve_send_gov" onClick={() => onAction('approve_send_gov')} />
-            <ActionButton action="reject_reverify" onClick={() => onAction('reject_reverify')} />
+            {report.approved ? <span className="p-2 text-xs font-bold text-[#6B7A4A]">معتمد ومرسل للموظف</span>
+              : report.status === 'completed' && <ActionButton action="approve_send_gov" onClick={() => onAction('approve_send_gov')} />}
+            {!report.approved && report.status === 'completed' && (
+              <ActionButton action="reject_reverify" onClick={() => onAction('reject_reverify')} />
+            )}
           </>
         )}
       </div>
@@ -479,8 +483,18 @@ function ReviewConfirmationModal({
   onConfirm: (reason: string) => void;
 }) {
   const reduceMotion = useReducedMotion() ?? false;
+  const { user } = useAuth();
+  const canReview = user?.role_name === 'engineer'
+    && report.source === 'field' && !report.approved && report.status === 'completed';
+  const canSend = canReview && action === 'approve_send_gov';
+  const canReject = canReview && action === 'reject_reverify';
+  const options = useQuery({ queryKey: ['region-report-options', user?.id], queryFn: getReportOptions,
+    enabled: canSend, gcTime: 0 });
+  const [employee, setEmployee] = useState('');
+  const [sending, setSending] = useState(false);
   const [reason, setReason] = useState('');
   const [error, setError] = useState('');
+  const ready = !sending && ((canSend && Boolean(employee)) || (canReject && Boolean(reason.trim())));
   const details = ACTION_DETAILS[action];
   const reportTitle = report.source === 'gov' ? report.projectName : 'تقرير التحقق الميداني';
   const isDanger = details.tone === 'danger';
@@ -491,13 +505,23 @@ function ReviewConfirmationModal({
     return () => window.removeEventListener('keydown', onKey);
   }, [onClose]);
 
-  const handleSubmit = (e: FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (details.requiresReason && !reason.trim()) {
       setError('يرجى كتابة سبب الإجراء قبل التأكيد.');
       return;
     }
-    onConfirm(reason.trim());
+    if (!ready) return;
+    setSending(true);
+    setError('');
+    try {
+      if (canReject) await rejectFieldReport(report.id, reason.trim());
+      else await approveFieldReport(report.id, employee, reason.trim());
+      onConfirm(reason.trim());
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'تعذّر إرسال التقرير.');
+      setSending(false);
+    }
   };
 
   return (
@@ -513,7 +537,7 @@ function ReviewConfirmationModal({
         animate={{ opacity: 1, y: 0, scale: 1 }}
         exit={{ opacity: 0, y: reduceMotion ? 0 : 12, scale: reduceMotion ? 1 : 0.98 }}
         transition={{ duration: reduceMotion ? 0 : 0.24 }}
-        className="w-full max-w-md overflow-hidden rounded-2xl bg-white shadow-2xl"
+        className="max-h-[90vh] w-full max-w-md overflow-y-auto rounded-2xl bg-white shadow-2xl"
         role="dialog"
         aria-modal="true"
         aria-labelledby="review-modal-title"
@@ -547,6 +571,14 @@ function ReviewConfirmationModal({
 
         <form onSubmit={handleSubmit} className="space-y-4 p-5">
           <p className="text-xs leading-5 text-[#6B4A2E]">{details.description}</p>
+          {canSend && <label className="block text-xs font-bold text-[#6B4A2E]">الموظف المستلم
+            <select value={employee} onChange={e => setEmployee(e.target.value)} required disabled={sending}
+              className="mt-2 h-11 w-full rounded-xl border border-[#E5D5BF] bg-white px-3">
+              <option value="">{options.isLoading ? 'جارٍ تحميل الموظفين...' : options.isError
+                ? 'تعذّر تحميل الموظفين' : options.data?.employees.length ? 'اختر الموظف' : 'لا يوجد موظفون متاحون'}</option>
+              {options.data?.employees.map(person => <option key={person.id} value={person.id}>{person.username}</option>)}
+            </select>
+          </label>}
 
           <div>
             <label className="mb-1.5 flex items-center justify-between text-xs font-bold text-[#2D1B0E]">
@@ -559,6 +591,7 @@ function ReviewConfirmationModal({
               )}
             </label>
             <textarea
+              maxLength={canReject ? 2000 : undefined}
               value={reason}
               onChange={(e) => {
                 setReason(e.target.value);
@@ -592,7 +625,7 @@ function ReviewConfirmationModal({
             </button>
             <button
               type="submit"
-              disabled title="التقارير للقراءة فقط"
+              disabled={!ready}
               className={`flex flex-1 items-center justify-center gap-1.5 rounded-lg px-3 py-2.5 text-xs font-bold text-white shadow-md transition hover:shadow-lg disabled:opacity-60 ${
                 isDanger
                   ? 'bg-gradient-to-l from-red-700 to-red-600'
@@ -677,7 +710,7 @@ export default function PendingReviewsPage({ userRole }: PendingReviewsPageProps
   const reduceMotion = useReducedMotion() ?? false;
   const { user } = useAuth();
   const canSeeProjects = userRole === 'admin';
-  const canSeeTasks = canSeeProjects || userRole === 'field_team';
+  const canSeeTasks = canSeeProjects || userRole === 'engineer';
   const isEngineer = userRole === 'engineer';
   const [activeTab, setActiveTab] = useState<ReviewTab>(isEngineer || canSeeProjects ? 'gov' : 'field');
   const engineerReports = useEngineerReports(isEngineer ? user?.id : undefined);
@@ -686,11 +719,15 @@ export default function PendingReviewsPage({ userRole }: PendingReviewsPageProps
     queryKey: ['employee-reports', user?.id], queryFn: () => getEmployeeReports(),
     enabled: canSeeProjects, gcTime: 0, retry: 1,
   });
-  const team = useQuery({
-    queryKey: ['field-team-reports', user?.id], queryFn: () => getFieldTeamReports(),
-    enabled: canSeeTasks, gcTime: 0, retry: 1,
-  });
   const [status, setStatus] = useState('');
+  const taskStatus = activeTab === 'field' && (status === 'pending' || status === 'in_progress')
+    ? status : 'completed';
+  const team = useQuery({
+    queryKey: ['field-team-reports', user?.id, taskStatus],
+    queryFn: () => getFieldTeamReports({ status: taskStatus }),
+    enabled: canSeeTasks, gcTime: 0, retry: 1,
+    refetchInterval: activeTab === 'field' ? 30000 : false,
+  });
   const [assignee, setAssignee] = useState('');
   const [region, setRegion] = useState('');
   const current = activeTab === 'gov' ? employees : team;
@@ -809,7 +846,10 @@ export default function PendingReviewsPage({ userRole }: PendingReviewsPageProps
   const readOnlyNotice = () => setNotice('التقارير للقراءة فقط');
   const handleConfirm = () => {
     closeModal();
-    readOnlyNotice();
+    setNotice(modalAction === 'reject_reverify'
+      ? 'تم رفض التقرير وإعادة المهمة للفريق الميداني مع سبب الرفض'
+      : 'تم اعتماد تقرير التحقق وإرساله مع تقرير الأضرار للموظف');
+    void team.refetch();
   };
 
   const toggleSelect = (id: string) => {
@@ -962,7 +1002,7 @@ export default function PendingReviewsPage({ userRole }: PendingReviewsPageProps
             })}
           </div>
 
-          <p role="status" className="text-[10px] text-[#96754F]">التقارير للقراءة فقط</p>
+          <p role="status" className="text-[10px] text-[#96754F]">{isEngineer && activeTab === 'field' ? 'يمكن اعتماد التقارير المكتملة وإرسالها للموظف' : 'التقارير للقراءة فقط'}</p>
 
           {/* Toolbar */}
           {!showingEngineerReports && <div className="rounded-xl border border-[#E5D5BF] bg-white p-2.5 shadow-sm">

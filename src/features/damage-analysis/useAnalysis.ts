@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import {
-  exportAssessments, getAdminBoundaries, getAnalysisJobs, getAssessment, getAssets,
-  getFieldTeam, getJob, reviewAssessment, runAnalysis, uploadSatelliteImage,
+  exportAssessments, getAdminBoundaries, getAnalysisJobs, getAssessment, getAssetOptions,
+  createFieldTask, getFieldTeam, getJob, reviewAssessment, runAnalysis, uploadSatelliteImage,
   type AnalysisJob, type Assessment, type ReviewAction,
 } from '../../lib/api';
 
@@ -92,13 +92,11 @@ export function useAnalysis() {
 
   useEffect(() => {
     let active = true;
-    // Unassessed OSM imports have a null damage_level. Request the entire collection.
-    getAssets().then(({ features }) => {
+    getAssetOptions().then(rows => {
       if (!active) return;
-      setAssets(features.map(({ id, properties: p }) => ({
-        id: String(id), boundary: String(p?.p_code ?? ''),
-        label: [p?.p_code_name, p?.area_sqm != null ? p.area_sqm + ' م²' : '', id]
-          .filter(Boolean).join(' · '),
+      setAssets(rows.map(p => ({
+        id: p.id, boundary: p.p_code,
+        label: [p.p_code__governorate_district, p.area_sqm + ' م²', p.id].join(' · '),
       })));
       setAssetStatus('ready');
     }).catch(() => {
@@ -183,6 +181,11 @@ export function useAnalysis() {
     setBusy(true);
     setError('');
     try {
+      if (action === 'send-to-field') {
+        await createFieldTask({ asset: result.id, assigned_user: data.assigned_user, security_warning: data.reason });
+        setResult({ ...result, status: 'field_verification', verified: false });
+        return true;
+      }
       const updated = await reviewAssessment(result.id, action, data);
       setResult(updated);
       if (action === 'reopen') {
