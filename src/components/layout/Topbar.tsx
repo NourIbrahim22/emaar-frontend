@@ -36,7 +36,7 @@ const ROUTE_LABEL: Record<string, string> = {
   '/dashboard': 'لوحة التحكم',
   '/map': 'الخريطة التفاعلية',
   '/damage-analysis': 'تحليل الأضرار',
-  '/pending-reviews': 'التقييمات المعلقة',
+  '/pending-reviews': 'التقارير',
   '/material-prices': 'أسعار المواد',
   '/costs': 'تقدير التكاليف',
   '/priorities': 'ترتيب الأولويات',

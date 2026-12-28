@@ -69,7 +69,7 @@ const menuGroups: MenuGroup[] = [
       },
       {
         path: '/pending-reviews',
-        label: 'التقييمات المعلقة',
+        label: 'التقارير',
         icon: ScanSearch,
         roles: ['engineer', 'gov_employee', 'admin', 'field_team'],
       },

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, useCallback } from 'react';
+import { useEffect, useMemo, useState, useCallback, useRef } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import type { LucideIcon } from 'lucide-react';
 import {
@@ -25,6 +25,8 @@ import {
   ArrowUp,
   ArrowDown,
 } from 'lucide-react';
+import { useAuth } from '../../contexts/AuthContext';
+import { planLabels, usePlanRegions, type PlanStatus } from './planRegions';
 import MainLayout from '../../components/layout/MainLayout';
 import type { UserRole } from '../../types/user.types';
 
@@ -414,13 +416,46 @@ function ScenarioCard({
 /* ============================================================
    Main
    ============================================================ */
+interface Draft {
+  regionId: string;
+  weights: Weights;
+  status: PlanStatus;
+}
+
+function validWeights(value: Weights | undefined): value is Weights {
+  return !!value && CRITERIA.every(key =>
+    Number.isFinite(value[key]) && value[key] >= 0 && value[key] <= 100);
+}
+
+function readDraft(key: string): Draft | null {
+  try {
+    const plan = JSON.parse(localStorage.getItem(key) ?? 'null');
+    if (plan?.regionId && Object.hasOwn(planLabels, plan.status) && validWeights(plan.weights)) return plan;
+  } catch {
+    // A missing or unreadable draft cannot authorize approval.
+  }
+  return null;
+}
+
 export default function PrioritiesPage({ userRole }: PrioritiesPageProps) {
   const shouldReduceMotion = useReducedMotion() ?? false;
 
+  const { user } = useAuth();
+  const userId = user?.id ?? '';
+  const draftKey = STORAGE_KEY + ':draft:' + userId;
+  const [plan, setPlan] = useState(() => readDraft(draftKey));
+  const [regionId, setRegionId] = useState(plan?.regionId ?? '');
+  const [message, setMessage] = useState('');
+  const dialog = useRef<HTMLDialogElement>(null);
+  const regions = usePlanRegions(userId);
+  const region = regions.data?.find(row => row.id === regionId);
+  const locked = plan?.status === 'final_approved';
+
   const [weights, setWeights] = useState<Weights>(() => {
     try {
-      const saved = localStorage.getItem(STORAGE_KEY);
-      if (saved) return JSON.parse(saved);
+      if (plan) return plan.weights;
+      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY + ':' + userId) ?? localStorage.getItem(STORAGE_KEY) ?? 'null');
+      if (validWeights(saved)) return saved;
     } catch {
       /* ignore */
     }
@@ -445,11 +480,11 @@ export default function PrioritiesPage({ userRole }: PrioritiesPageProps) {
   /* Persist weights */
   useEffect(() => {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(weights));
+      localStorage.setItem(STORAGE_KEY + ':' + userId, JSON.stringify(weights));
     } catch {
       /* ignore */
     }
-  }, [weights]);
+  }, [weights, userId]);
 
   /* Run simulation */
   useEffect(() => {
@@ -463,10 +498,51 @@ export default function PrioritiesPage({ userRole }: PrioritiesPageProps) {
   }, [isRunning]);
 
   const totalWeight = useMemo(
-    () => Object.values(weights).reduce((s, v) => s + v, 0),
+    () => CRITERIA.reduce((sum, key) => sum + weights[key], 0),
     [weights]
   );
-  const weightsAreValid = totalWeight === 100;
+  const weightsAreValid = Math.abs(totalWeight - 100) <= 0.01 + 1e-10;
+  const saved = plan?.regionId === regionId && CRITERIA.every(key => plan.weights[key] === weights[key]);
+  const needsAnalysis = !locked && !!region?.missing;
+  const status: PlanStatus = needsAnalysis ? 'pending_analysis'
+    : plan?.regionId === regionId ? plan.status : 'draft';
+  const canEdit = !plan || ['draft', 'pending_analysis', 'revision_requested'].includes(plan.status);
+  const reason = locked ? 'الخطة معتمدة نهائياً.'
+    : !canEdit ? 'لا يمكن اعتماد الخطة في حالتها الحالية.'
+    : !weightsAreValid ? 'يجب أن يكون مجموع الأوزان 100٪.'
+    : regions.isError ? 'تعذّر تحميل بيانات المنطقة. أعد المحاولة.'
+    : regions.isFetching ? 'جارٍ التحقق من تحليل الأصول…'
+    : !regions.data?.length ? 'لا توجد مناطق مرتبطة بأصول للتحقق منها.'
+    : !region ? 'اختر منطقة الخطة أولاً.'
+    : needsAnalysis ? `لم يكتمل تحليل ${region.missing} من أصل ${region.total} في المنطقة.`
+    : !saved || plan?.status !== 'draft' ? 'احفظ المنطقة والأوزان الحالية كمسودة أولاً.'
+    : '';
+
+  function saveDraft() {
+    if (!canEdit || !region || !userId) return;
+    const draft: Draft = { regionId, weights, status: 'draft' };
+    try {
+      localStorage.setItem(draftKey, JSON.stringify(draft));
+      setPlan(draft);
+      setMessage('تم حفظ المسودة على هذا الجهاز.');
+    } catch {
+      setMessage('تعذّر حفظ المسودة على هذا الجهاز.');
+    }
+  }
+
+  function confirmPlan() {
+    dialog.current?.close();
+    if (reason) return;
+    // TODO: Call the server's approval and project creation workflow once available.
+    // Only set final_approved after confirmed server success.
+    setMessage('سيتم ربط الاعتماد بالباك إند لاحقاً');
+  }
+
+  function notifyEngineer() {
+    // TODO: The notifications API currently supports listing and marking as read only.
+    setMessage('سيتم ربط إرسال الإشعار بالباك إند لاحقاً');
+  }
+
 
   const rankedZones = useMemo(() => {
     const zones = rankZones(weights);
@@ -509,13 +585,15 @@ export default function PrioritiesPage({ userRole }: PrioritiesPageProps) {
   /* Handlers */
   const applyWeights = useCallback(
     (next: Weights, presetId?: string) => {
+      if (!canEdit) return;
+      setMessage('');
       setHistory((h) => [...h.slice(-19), weights]);
       setFuture([]);
       setWeights(next);
       setRunComplete(false);
       setActivePreset(presetId ?? null);
     },
-    [weights]
+    [weights, canEdit]
   );
 
   const handleWeightChange = (key: Criterion, value: number) => {
@@ -540,7 +618,8 @@ export default function PrioritiesPage({ userRole }: PrioritiesPageProps) {
   };
 
   const handleUndo = () => {
-    if (history.length === 0) return;
+    if (!canEdit || history.length === 0) return;
+    setMessage('');
     const prev = history[history.length - 1];
     setHistory((h) => h.slice(0, -1));
     setFuture((f) => [weights, ...f]);
@@ -549,7 +628,8 @@ export default function PrioritiesPage({ userRole }: PrioritiesPageProps) {
   };
 
   const handleRedo = () => {
-    if (future.length === 0) return;
+    if (!canEdit || future.length === 0) return;
+    setMessage('');
     const next = future[0];
     setFuture((f) => f.slice(1));
     setHistory((h) => [...h, weights]);
@@ -588,8 +668,8 @@ export default function PrioritiesPage({ userRole }: PrioritiesPageProps) {
   };
 
   const shortage = 100 - totalWeight;
-  const canUndo = history.length > 0;
-  const canRedo = future.length > 0;
+  const canUndo = canEdit && history.length > 0;
+  const canRedo = canEdit && future.length > 0;
 
   /* ============================================================
      Render
@@ -630,6 +710,58 @@ export default function PrioritiesPage({ userRole }: PrioritiesPageProps) {
           </div>
         </motion.header>
 
+        <section aria-label="إجراءات الخطة" className="rounded-2xl border border-[#E5D5BF] bg-white p-4 shadow-sm">
+          <div className="flex flex-wrap items-center gap-2">
+            <label htmlFor="plan-region" className="text-sm font-extrabold text-[#2D1B0E]">منطقة الخطة</label>
+            <select id="plan-region" value={regionId} disabled={!canEdit || !regions.data?.length}
+              onChange={event => { setRegionId(event.target.value); setMessage(''); }}
+              className="h-10 min-w-0 max-w-full flex-1 basis-44 rounded-lg border border-[#E5D5BF] bg-white px-2 text-xs text-[#6B4A2E]">
+              <option value="">اختر منطقة</option>
+              {regions.data?.map(row => <option key={row.id} value={row.id}>{row.label}</option>)}
+            </select>
+            <button type="button" aria-label="تحديث بيانات الأصول" title="تحديث بيانات الأصول"
+              disabled={regions.isFetching} onClick={() => { setMessage(''); void regions.refetch(); }}
+              className="rounded-lg border border-line p-2 text-muted hover:bg-canvas">
+              <RefreshCw className={regions.isFetching ? 'h-4 w-4 animate-spin' : 'h-4 w-4'} />
+            </button>
+            <span data-status={status} className={`rounded-full px-3 py-1 text-xs font-bold ${
+              locked ? 'bg-[#6B7A4A]/15 text-[#6B7A4A]' :
+              needsAnalysis ? 'bg-[#E8B67A]/30 text-[#6B3A1F]' :
+              status === 'revision_requested' ? 'bg-[#B87333]/15 text-[#8B4513]' : 'bg-[#FAF3E8] text-[#6B4A2E]'
+            }`}>{planLabels[status]}</span>
+            <button type="button" disabled={!canEdit || !region || regions.isError || regions.isFetching}
+              onClick={saveDraft} className="rounded-lg border border-line px-3 py-2.5 text-xs font-bold text-brand-deep hover:bg-canvas disabled:opacity-50">
+              حفظ المسودة
+            </button>
+            {needsAnalysis && (
+              <button type="button" onClick={notifyEngineer} disabled={regions.isError || regions.isFetching}
+                className="rounded-lg border border-[#4A6372]/30 bg-[#4A6372]/10 px-3 py-2.5 text-xs font-bold text-[#4A6372]">
+                إرسال إشعار للمهندس المدني
+              </button>
+            )}
+            <button type="button" disabled={Boolean(reason)} title={reason || undefined} aria-describedby="plan-hint"
+              onClick={() => { setMessage(''); dialog.current?.showModal(); }}
+              className="rounded-lg bg-gradient-to-l from-[#B87333] to-[#6B3A1F] px-3 py-2.5 text-xs font-bold text-white shadow-md transition hover:shadow-lg disabled:opacity-50">
+              اعتماد الخطة وإنشاء المشروع
+            </button>
+          </div>
+          <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted" role="status">
+            <span id="plan-hint">{reason || `تم تحليل جميع أصول المنطقة (${region?.total}). المسودة جاهزة للاعتماد.`}</span>
+            {message && <span className="font-bold text-brand-deep">{message}</span>}
+          </div>
+          <dialog ref={dialog} aria-labelledby="plan-confirm" dir="rtl"
+            className="m-auto w-[min(90vw,28rem)] rounded-2xl border border-line bg-white p-6 text-ink shadow-lg backdrop:bg-black/50">
+            <h2 id="plan-confirm" className="text-base font-extrabold">هل أنت متأكد من اعتماد الخطة وإنشاء المشروع؟</h2>
+            <p className="mt-2 text-sm text-muted">{region?.label} · مجموع الأوزان {totalWeight}٪</p>
+            {reason && <p className="mt-2 text-xs text-muted">{reason}</p>}
+            <div className="mt-5 flex justify-end gap-2 text-sm font-bold">
+              <button type="button" onClick={() => dialog.current?.close()} className="rounded-lg border border-line px-4 py-2">إلغاء</button>
+              <button type="button" onClick={confirmPlan} disabled={Boolean(reason)}
+                className="rounded-lg bg-gradient-to-l from-[#B87333] to-[#6B3A1F] px-4 py-2 text-white disabled:opacity-50">تأكيد الاعتماد</button>
+            </div>
+          </dialog>
+        </section>
+
         {/* ============ PRESETS BAR ============ */}
         <motion.section
           variants={{ hidden: { opacity: 0 }, visible: { opacity: 1 } }}
@@ -643,6 +775,7 @@ export default function PrioritiesPage({ userRole }: PrioritiesPageProps) {
                 <button
                   key={preset.id}
                   onClick={() => handleApplyPreset(preset)}
+                  disabled={!canEdit}
                   className={`group flex items-center gap-2 rounded-xl border px-3 py-2 text-xs font-bold transition ${
                     active
                       ? 'border-[#B87333] bg-[#B87333]/10 text-[#6B3A1F] shadow-sm'
@@ -725,6 +858,7 @@ export default function PrioritiesPage({ userRole }: PrioritiesPageProps) {
                       <input
                         id={`w-${key}`}
                         type="range"
+                        disabled={!canEdit}
                         min={0}
                         max={100}
                         step={1}
@@ -803,6 +937,7 @@ export default function PrioritiesPage({ userRole }: PrioritiesPageProps) {
                   </button>
                   <button
                     onClick={handleReset}
+                    disabled={!canEdit}
                     aria-label="إعادة افتراضية"
                     className="grid h-9 w-9 shrink-0 place-items-center rounded-lg border border-[#E5D5BF] bg-white text-[#96754F] transition hover:bg-[#FAF3E8] hover:text-[#6B3A1F]"
                     title="إعادة افتراضية"

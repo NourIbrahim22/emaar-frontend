@@ -5,7 +5,7 @@ import type { Variants } from 'framer-motion';
 import { useEffect, useRef, useState } from 'react';
 import { useAuth } from '../../contexts/AuthContext';
 import {
-  getDashboard, getFieldTasks, getMyFieldTasks, getHazards,
+  getDashboard, getFieldTasks,
   type Dashboard, type Notice,
 } from '../../lib/api';
 import {
@@ -118,7 +118,7 @@ const cardStyles = [
 const actionsByRole: Record<UserRole, DashboardAction[]> = {
   engineer: [
     { title: 'تحليل جديد', description: 'ابدأ تقييماً للأضرار', to: '/damage-analysis', icon: ScanSearch, tone: 'amber' },
-    { title: 'مراجعة التقييمات', description: 'اعتمد النتائج المعلّقة', to: '/pending-reviews', icon: CheckCircle2, tone: 'green' },
+    { title: 'التقارير', description: 'اعتمد النتائج المعلّقة', to: '/pending-reviews', icon: CheckCircle2, tone: 'green' },
     { title: 'أسعار المواد', description: 'راجع كلفة مواد البناء', to: '/material-prices', icon: Calculator, tone: 'blue' },
     { title: 'الخريطة التفاعلية', description: 'استكشف بيانات المناطق', to: '/map', icon: MapPinned, tone: 'violet' },
   ],
@@ -167,47 +167,36 @@ type TaskCounts = Record<'pending' | 'in_progress' | 'completed', number>;
 function useDashboard(role: UserRole, userId?: string) {
   const [metrics, setMetrics] = useState<Dashboard>();
   const [tasks, setTasks] = useState<TaskCounts>();
-  const [activeHazards, setActiveHazards] = useState<number>();
+  const connected = role === 'engineer';
   const [syncedAt, setSyncedAt] = useState<Date>();
 
   useEffect(() => {
-    if (!userId) return;
+    if (!connected || !userId) return;
     let active = true;
-    const visible = visibleMetrics[role];
     getDashboard().then(data => {
       if (!active) return;
       setMetrics(data);
       setSyncedAt(new Date());
     }).catch(console.error);
 
-    if (visible.includes('field_tasks_count')) {
-      const request = role === 'field_team' ? getMyFieldTasks()
-        : getFieldTasks(role === 'engineer' ? userId : undefined);
-      request.then(rows => {
+    getFieldTasks(userId).then(rows => {
         const counts = { pending: 0, in_progress: 0, completed: 0 };
         for (const row of rows) counts[row.status]++;
         if (active) setTasks(counts);
       }).catch(console.error);
-    }
-    if (visible.includes('hazards_active')) {
-      getHazards(false).then(data => {
-        if (active) setActiveHazards(data.features.length);
-      }).catch(console.error);
-    }
     return () => { active = false; };
-  }, [role, userId]);
+  }, [connected, userId]);
 
   const kpis: Card[] = templates.filter(card => visibleMetrics[role].includes(card.key)).map(card => {
-    let value = metrics?.[card.key];
+    let value = connected ? metrics?.[card.key] : undefined;
     let unit = card.unit;
     let detail = card.detail;
     let trend = '';
-    if (card.key === 'field_tasks_count' && tasks) {
+    if (connected && card.key === 'field_tasks_count' && tasks) {
       value = tasks.pending + tasks.in_progress + tasks.completed;
       trend = 'بانتظار التنفيذ ' + tasks.pending;
       detail = 'قيد التنفيذ ' + tasks.in_progress + ' · مكتملة ' + tasks.completed;
     }
-    if (card.key === 'hazards_active') value = activeHazards ?? value;
     if (card.key === 'estimated_budget' && value !== undefined) {
       if (value >= 1e9) value /= 1e9;
       else unit = 'دولار';
@@ -215,7 +204,7 @@ function useDashboard(role: UserRole, userId?: string) {
     return { ...card, value, unit, detail, trend };
   });
 
-  return { kpis, distribution: metrics?.damage_distribution, syncedAt };
+  return { kpis, connected, distribution: connected ? metrics?.damage_distribution : undefined, syncedAt: connected ? syncedAt : undefined };
 }
 
 /* ============================================================
@@ -326,7 +315,7 @@ export default function DashboardPage({ userRole }: DashboardPageProps) {
   const shouldReduceMotion = useReducedMotion() ?? false;
   const actions = actionsByRole[userRole];
   const { user, displayName } = useAuth();
-  const { kpis, distribution, syncedAt } = useDashboard(userRole, user?.id);
+  const { kpis, connected, distribution, syncedAt } = useDashboard(userRole, user?.id);
   const lastSyncTime = syncedAt ? syncFormatter.format(syncedAt) : '—';
   const [notifications, setNotifications] = useState<Notice[]>([]);
   const recentActivity = notifications.slice(0, 3).map(row => ({
@@ -347,7 +336,7 @@ export default function DashboardPage({ userRole }: DashboardPageProps) {
   const heroOpacity = useTransform(scrollYProgress, [0, 1], [1, 0.6]);
 
   return (
-    <MainLayout userRole={userRole} onNotifications={setNotifications}>
+    <MainLayout userRole={userRole} onNotifications={connected ? setNotifications : undefined}>
       <motion.div
         className="dashboard-premium space-y-6"
         initial={shouldReduceMotion ? false : 'hidden'}
@@ -376,7 +365,7 @@ export default function DashboardPage({ userRole }: DashboardPageProps) {
                 مرحباً، {displayName} <span aria-hidden="true"></span>
               </h1>
               <p className="mt-3 max-w-xl text-sm leading-7 text-[#6B4A2E] sm:text-base">
-                هنا تبدأ الخطوة التالية نحو إعادة البناء — إليك آخر مستجدات العمل اليوم.
+                {connected ? 'هنا تبدأ الخطوة التالية نحو إعادة البناء — إليك آخر مستجدات العمل اليوم.' : 'هذه اللوحة للعرض فقط، ولا تتصل بالبيانات المباشرة.'}
               </p>
             </div>
 
@@ -481,22 +470,23 @@ export default function DashboardPage({ userRole }: DashboardPageProps) {
               </Link>
             </div>
             <div className="relative h-[400px] overflow-hidden rounded-xl ring-1 ring-[#E5D5BF]">
-              <MapView distribution={distribution} boundariesOnly={userRole === 'donor'} />
-              {/* Legend overlay */}
-              <div className="pointer-events-none absolute bottom-3 right-3 rounded-lg border border-[#E5D5BF] bg-white/90 px-3 py-2 text-[10px] text-[#6B4A2E] shadow-sm backdrop-blur-sm">
-                <div className="flex items-center gap-2">
-                  <span className="h-2 w-2 rounded-full bg-[#B91C1C]" />
-                  أضرار جسيمة
+              <MapView distribution={distribution} boundariesOnly={!connected} showThematicColors={connected} />
+              {connected && (
+                <div className="pointer-events-none absolute bottom-3 right-3 rounded-lg border border-[#E5D5BF] bg-white/90 px-3 py-2 text-[10px] text-[#6B4A2E] shadow-sm backdrop-blur-sm">
+                  <div className="flex items-center gap-2">
+                    <span className="h-2 w-2 rounded-full bg-[#B91C1C]" />
+                    أضرار جسيمة
+                  </div>
+                  <div className="mt-1 flex items-center gap-2">
+                    <span className="h-2 w-2 rounded-full bg-[#D97706]" />
+                    أضرار متوسطة
+                  </div>
+                  <div className="mt-1 flex items-center gap-2">
+                    <span className="h-2 w-2 rounded-full bg-[#65A30D]" />
+                    سليمة
+                  </div>
                 </div>
-                <div className="mt-1 flex items-center gap-2">
-                  <span className="h-2 w-2 rounded-full bg-[#D97706]" />
-                  أضرار متوسطة
-                </div>
-                <div className="mt-1 flex items-center gap-2">
-                  <span className="h-2 w-2 rounded-full bg-[#65A30D]" />
-                  سليمة
-                </div>
-              </div>
+              )}
             </div>
           </motion.article>
 
@@ -528,7 +518,8 @@ export default function DashboardPage({ userRole }: DashboardPageProps) {
                 initial={shouldReduceMotion ? false : 'hidden'}
                 animate="visible"
               >
-                {recentActivity.map((item) => {
+                {!connected && <li className="text-sm text-muted">النشاط المباشر غير متصل لهذا الدور.</li>}
+                {connected && recentActivity.map((item) => {
                   const toneClasses: Record<string, string> = {
                     green: 'bg-[#6B7A4A]',
                     amber: 'bg-[#D4A05A]',

@@ -11,17 +11,23 @@ interface MapPageProps {
 
 export default function MapPage({ userRole }: MapPageProps) {
   const { user } = useAuth();
-  const bounds = useMapBounds(user?.id);
+  const connected = userRole === 'engineer';
+  const bounds = useMapBounds(connected ? user?.id : undefined);
 
   return (
     <MainLayout userRole={userRole}>
       <div className="map-page space-y-6">
         <div className="page-banner">
           <h1>الخريطة التفاعلية</h1>
-          <p className="text-slate-500 mt-1">استعرض الأضرار حسب المحافظة والمنطقة والناحية</p>
+          <p className="text-slate-500 mt-1">{connected ? 'استعرض الأضرار حسب المحافظة والمنطقة والناحية' : 'استعرض حدود المناطق دون بيانات مباشرة.'}</p>
         </div>
 
-        <MapView showThematicColors={false} bounds={bounds} loadBoundaries={getAdminBoundaries} />
+        <MapView
+          showThematicColors={false}
+          boundariesOnly={!connected}
+          bounds={connected ? bounds : undefined}
+          loadBoundaries={connected ? getAdminBoundaries : undefined}
+        />
       </div>
     </MainLayout>
   );

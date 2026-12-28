@@ -230,9 +230,10 @@ export type Assessment = {
 };
 export type ReviewAction = 'approve' | 'request-revision' | 'send-to-field' | 'reopen' | 'verify';
 // TODO: CRUD المشاريع (ReconstructionProject) لزميلتي؛ هذه القراءة فقط.
+export type ProjectReportStatus = 'pending_analysis' | 'final_approved' | 'revision_approved' | 'revision_rejected';
 export type EmployeeReport = {
   id: string; project_name: string; allocated_budget: string; roi_score: number | null;
-  p_code: string | null; p_code_name: string | null; sector: string | null; status: string | null;
+  p_code: string | null; p_code_name: string | null; sector: string | null; status: ProjectReportStatus;
   damage_level: DamageLevel | null; confidence: number | string | null;
   project_details: string | null; model_version: string | null;
   created_at: string | null; last_report_at: string | null;
@@ -242,7 +243,7 @@ export type FieldTeamReport = {
   assigned_user: string | null; assigned_user_name: string | null;
   status: Task['status']; damage_level: DamageLevel | null; observed_damage: DamageLevel | '';
   confidence: number | null; field_notes: string; security_warning: string;
-  drone_image_path: string; hazards_count: number; created_at: string | null;
+  drone_image_path: string; drone_image_url: string | null; completed_at: string | null; hazards_count: number; created_at: string | null;
 };
 function reportUrl(path: string, params: Record<string, string | undefined>) {
   const query = new URLSearchParams();
@@ -256,7 +257,7 @@ export const getEmployeeReportSummary = (p_code?: string) =>
   request<{ region: string | null; projects_count: number; total_budget: number; projects: EmployeeReport[] }>(
     reportUrl('employee-reports/summary/', { p_code }));
 export const getFieldTeamReports = (params: {
-  assigned_user?: string; p_code?: string; status?: Task['status'];
+  assigned_user?: string; p_code?: string; status?: Task['status']; search?: string;
 } = {}) => request<FieldTeamReport[]>(reportUrl('field-team-reports/', params));
 export const getFieldTeamReportSummary = () => request<{
   tasks_completed: number; hazards_reported: number; hazards_cleared: number; regions_covered: number;
