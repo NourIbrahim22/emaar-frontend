@@ -1,0 +1,951 @@
+{
+  "projects": [
+    {
+      "id": 1,
+      "name": "إعادة إعمار حلب (تجريبي)",
+      "default_budget": 5000000.0,
+      "default_profile": "heavily_destroyed",
+      "n_approved": 4,
+      "assets": [
+        {
+          "asset_id": "A01",
+          "name": "مشفى (أ)",
+          "status_ar": "بانتظار: اعتمادية، دراسة هدم",
+          "status": "waiting",
+          "cost_likely_usd": 2903040,
+          "cost_scenarios_usd": {
+            "optimistic": 2612736,
+            "likely": 2903040,
+            "high_risk": 3628800
+          },
+          "dependencies": [
+            {
+              "asset_id": "A02",
+              "reason": "إصلاح الطريق المؤدي إليه أولاً"
+            },
+            {
+              "asset_id": "A03",
+              "reason": "إصلاح شبكة الخدمة المرتبطة أولاً"
+            }
+          ],
+          "tasks": [
+            "إزالة الأنقاض قبل أي أعمال إعمار",
+            "دراسة هدم ومقارنة بدائل قبل قرار الهدم"
+          ],
+          "warnings": [
+            "خطر انهيار قرب طريق: يُوصى بتطويق المكان"
+          ],
+          "boosts": [
+            {
+              "rule": "R42",
+              "points": 10,
+              "reason": "مرفق حيوي متضرر بشدة"
+            },
+            {
+              "rule": "R43",
+              "points": 8,
+              "reason": "لا يوجد بديل عامل قريب"
+            }
+          ],
+          "boost_total": 18,
+          "criteria": [
+            100,
+            100,
+            70,
+            100,
+            0.0,
+            75
+          ],
+          "urgent_floor": true
+        },
+        {
+          "asset_id": "A02",
+          "name": "طريق رئيسي إلى مشفى (أ)",
+          "status_ar": "بانتظار: تقييم إنشائي",
+          "status": "waiting",
+          "cost_likely_usd": 180000,
+          "cost_scenarios_usd": {
+            "optimistic": 162000,
+            "likely": 180000,
+            "high_risk": 225000
+          },
+          "dependencies": [],
+          "tasks": [
+            "تقييم إنشائي من مهندس مختص قبل اعتماد التكلفة أو التنفيذ"
+          ],
+          "warnings": [],
+          "boosts": [],
+          "boost_total": 0,
+          "criteria": [
+            70,
+            100,
+            100,
+            100,
+            100.0,
+            75
+          ],
+          "urgent_floor": false
+        },
+        {
+          "asset_id": "A03",
+          "name": "محطة تحويل كهرباء (ب)",
+          "status_ar": "بانتظار: تقييم إنشائي",
+          "status": "waiting",
+          "cost_likely_usd": 180000,
+          "cost_scenarios_usd": {
+            "optimistic": 162000,
+            "likely": 180000,
+            "high_risk": 225000
+          },
+          "dependencies": [],
+          "tasks": [
+            "تقييم إنشائي من مهندس مختص قبل اعتماد التكلفة أو التنفيذ"
+          ],
+          "warnings": [],
+          "boosts": [
+            {
+              "rule": "R42",
+              "points": 10,
+              "reason": "مرفق حيوي متضرر بشدة"
+            }
+          ],
+          "boost_total": 10,
+          "criteria": [
+            70,
+            100,
+            15,
+            100,
+            100.0,
+            75
+          ],
+          "urgent_floor": true
+        },
+        {
+          "asset_id": "A04",
+          "name": "فرن الحي (ج)",
+          "status_ar": "بانتظار: دراسة هدم",
+          "status": "waiting",
+          "cost_likely_usd": 150528,
+          "cost_scenarios_usd": {
+            "optimistic": 135475,
+            "likely": 150528,
+            "high_risk": 188160
+          },
+          "dependencies": [],
+          "tasks": [
+            "إزالة الأنقاض قبل أي أعمال إعمار",
+            "دراسة هدم ومقارنة بدائل قبل قرار الهدم"
+          ],
+          "warnings": [],
+          "boosts": [],
+          "boost_total": 0,
+          "criteria": [
+            100,
+            80,
+            15,
+            75,
+            85.9,
+            75
+          ],
+          "urgent_floor": false
+        },
+        {
+          "asset_id": "A15",
+          "name": "مشفى (ن) بانتظار الاعتماد",
+          "status_ar": "غير مؤهل: بانتظار اعتماد موظف الإدارة",
+          "status": "not_eligible",
+          "cost_likely_usd": 1215000,
+          "cost_scenarios_usd": {
+            "optimistic": 1093500,
+            "likely": 1215000,
+            "high_risk": 1518750
+          },
+          "dependencies": [],
+          "tasks": [
+            "تقييم إنشائي من مهندس مختص قبل اعتماد التكلفة أو التنفيذ"
+          ],
+          "warnings": [],
+          "boosts": [],
+          "boost_total": null,
+          "criteria": [],
+          "urgent_floor": false
+        }
+      ],
+      "gaps": [
+        {
+          "sector": "health",
+          "damage_share": 85.0,
+          "budget_share": 25,
+          "gap": 60.0,
+          "rule": "R64"
+        },
+        {
+          "sector": "education",
+          "damage_share": 0.0,
+          "budget_share": 15,
+          "gap": -15.0,
+          "rule": ""
+        },
+        {
+          "sector": "water",
+          "damage_share": 0.0,
+          "budget_share": 15,
+          "gap": -15.0,
+          "rule": ""
+        },
+        {
+          "sector": "power",
+          "damage_share": 5.3,
+          "budget_share": 10,
+          "gap": -4.7,
+          "rule": ""
+        },
+        {
+          "sector": "roads",
+          "damage_share": 5.3,
+          "budget_share": 20,
+          "gap": -14.7,
+          "rule": ""
+        },
+        {
+          "sector": "housing",
+          "damage_share": 0.0,
+          "budget_share": 10,
+          "gap": -10.0,
+          "rule": ""
+        },
+        {
+          "sector": "food",
+          "damage_share": 4.4,
+          "budget_share": 5,
+          "gap": -0.6,
+          "rule": ""
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "name": "إعادة إعمار حمص (تجريبي)",
+      "default_budget": 2000000.0,
+      "default_profile": "heavily_destroyed",
+      "n_approved": 3,
+      "assets": [
+        {
+          "asset_id": "A05",
+          "name": "مدرسة (د) سليمة ظاهرياً",
+          "status_ar": "مستبعد: سليم ظاهرياً",
+          "status": "excluded",
+          "cost_likely_usd": null,
+          "cost_scenarios_usd": null,
+          "dependencies": [],
+          "tasks": [],
+          "warnings": [],
+          "boosts": [],
+          "boost_total": null,
+          "criteria": [],
+          "urgent_floor": false
+        },
+        {
+          "asset_id": "A06",
+          "name": "مبنى سكني (هـ)",
+          "status_ar": "بانتظار: دراسة هدم",
+          "status": "waiting",
+          "cost_likely_usd": 840000,
+          "cost_scenarios_usd": {
+            "optimistic": 756000,
+            "likely": 840000,
+            "high_risk": 1050000
+          },
+          "dependencies": [],
+          "tasks": [
+            "إزالة الأنقاض قبل أي أعمال إعمار",
+            "دراسة هدم ومقارنة بدائل قبل قرار الهدم"
+          ],
+          "warnings": [
+            "خطر انهيار قرب طريق: يُوصى بتطويق المكان"
+          ],
+          "boosts": [
+            {
+              "rule": "R45",
+              "points": 5,
+              "reason": "كثافة عائدين عالية"
+            }
+          ],
+          "boost_total": 5,
+          "criteria": [
+            100,
+            60,
+            15,
+            10,
+            0.0,
+            75
+          ],
+          "urgent_floor": false
+        },
+        {
+          "asset_id": "A07",
+          "name": "مركز صحي (و)",
+          "status_ar": "بانتظار: تقييم إنشائي",
+          "status": "waiting",
+          "cost_likely_usd": 294000,
+          "cost_scenarios_usd": {
+            "optimistic": 264600,
+            "likely": 294000,
+            "high_risk": 367500
+          },
+          "dependencies": [],
+          "tasks": [
+            "تقييم إنشائي من مهندس مختص قبل اعتماد التكلفة أو التنفيذ"
+          ],
+          "warnings": [
+            "تجاوزت ميزانية المشروع المخطط لها بأكثر من 10%: تنبيه للإدارة والجهة المانحة"
+          ],
+          "boosts": [
+            {
+              "rule": "R42",
+              "points": 10,
+              "reason": "مرفق حيوي متضرر بشدة"
+            },
+            {
+              "rule": "R43",
+              "points": 8,
+              "reason": "لا يوجد بديل عامل قريب"
+            },
+            {
+              "rule": "R44",
+              "points": 5,
+              "reason": "زمن الوصول للمشفى يتجاوز المعيار"
+            },
+            {
+              "rule": "R46",
+              "points": 5,
+              "reason": "فئة هشة"
+            }
+          ],
+          "boost_total": 20,
+          "criteria": [
+            70,
+            90,
+            15,
+            75,
+            100.0,
+            75
+          ],
+          "urgent_floor": true
+        }
+      ],
+      "gaps": [
+        {
+          "sector": "health",
+          "damage_share": 25.9,
+          "budget_share": 25,
+          "gap": 0.9,
+          "rule": ""
+        },
+        {
+          "sector": "education",
+          "damage_share": 0.0,
+          "budget_share": 15,
+          "gap": -15.0,
+          "rule": ""
+        },
+        {
+          "sector": "water",
+          "damage_share": 0.0,
+          "budget_share": 15,
+          "gap": -15.0,
+          "rule": ""
+        },
+        {
+          "sector": "power",
+          "damage_share": 0.0,
+          "budget_share": 10,
+          "gap": -10.0,
+          "rule": ""
+        },
+        {
+          "sector": "roads",
+          "damage_share": 0.0,
+          "budget_share": 20,
+          "gap": -20.0,
+          "rule": ""
+        },
+        {
+          "sector": "housing",
+          "damage_share": 74.1,
+          "budget_share": 10,
+          "gap": 64.1,
+          "rule": "R64"
+        },
+        {
+          "sector": "food",
+          "damage_share": 0.0,
+          "budget_share": 5,
+          "gap": -5.0,
+          "rule": ""
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "name": "ريف دمشق (تجريبي)",
+      "default_budget": 1500000.0,
+      "default_profile": "rural",
+      "n_approved": 4,
+      "assets": [
+        {
+          "asset_id": "A08",
+          "name": "مدرسة (ز) على خط تماس سابق",
+          "status_ar": "تقييم عن بُعد: بانتظار التطهير والتحقق",
+          "status": "remote_only",
+          "cost_likely_usd": 324000,
+          "cost_scenarios_usd": {
+            "optimistic": 291600,
+            "likely": 324000,
+            "high_risk": 405000
+          },
+          "dependencies": [],
+          "tasks": [
+            "تقييم إنشائي من مهندس مختص قبل اعتماد التكلفة أو التنفيذ"
+          ],
+          "warnings": [
+            "ثقة منخفضة والتحقق الميداني غير ممكن حالياً: النتيجة بانتظار التحقق",
+            "أولوية مرتفعة لكن خطر الألغام يؤخر المشروع: يلزم التطهير أولاً"
+          ],
+          "boosts": [
+            {
+              "rule": "R46",
+              "points": 5,
+              "reason": "فئة هشة"
+            }
+          ],
+          "boost_total": 5,
+          "criteria": [
+            70,
+            80,
+            45,
+            50,
+            99.1,
+            25
+          ],
+          "urgent_floor": false
+        },
+        {
+          "asset_id": "A13",
+          "name": "طريق فرعي سكني (ل)",
+          "status_ar": "بانتظار: تقييم إنشائي",
+          "status": "waiting",
+          "cost_likely_usd": 79200,
+          "cost_scenarios_usd": {
+            "optimistic": 71280,
+            "likely": 79200,
+            "high_risk": 99000
+          },
+          "dependencies": [],
+          "tasks": [
+            "تقييم إنشائي من مهندس مختص قبل اعتماد التكلفة أو التنفيذ"
+          ],
+          "warnings": [
+            "وصول المعدات الثقيلة محدود: رُفعت التكلفة 10% ويُراجع الجدول الزمني"
+          ],
+          "boosts": [],
+          "boost_total": 0,
+          "criteria": [
+            70,
+            60,
+            70,
+            75,
+            100.0,
+            75
+          ],
+          "urgent_floor": false
+        },
+        {
+          "asset_id": "A14",
+          "name": "مبنى سكني في منطقة مهجورة (م)",
+          "status_ar": "بانتظار: دراسة هدم",
+          "status": "waiting",
+          "cost_likely_usd": 403200,
+          "cost_scenarios_usd": {
+            "optimistic": 362880,
+            "likely": 403200,
+            "high_risk": 504000
+          },
+          "dependencies": [],
+          "tasks": [
+            "إزالة الأنقاض قبل أي أعمال إعمار",
+            "دراسة هدم ومقارنة بدائل قبل قرار الهدم"
+          ],
+          "warnings": [],
+          "boosts": [
+            {
+              "rule": "R47",
+              "points": -10,
+              "reason": "منطقة مهجورة دون عودة متوقعة"
+            }
+          ],
+          "boost_total": -10,
+          "criteria": [
+            100,
+            60,
+            15,
+            10,
+            0.0,
+            75
+          ],
+          "urgent_floor": false
+        },
+        {
+          "asset_id": "A16",
+          "name": "أبنية حي (س) من صور Sentinel-2",
+          "status_ar": "بانتظار: تقييم إنشائي",
+          "status": "waiting",
+          "cost_likely_usd": 1350000,
+          "cost_scenarios_usd": {
+            "optimistic": 1215000,
+            "likely": 1350000,
+            "high_risk": 1687500
+          },
+          "dependencies": [],
+          "tasks": [
+            "تقييم إنشائي من مهندس مختص قبل اعتماد التكلفة أو التنفيذ"
+          ],
+          "warnings": [
+            "بيانات قديمة: عمر الصورة أكثر من 12 شهراً",
+            "التقييم على مستوى الحي فقط بسبب دقة الصورة؛ لا يُعتمد لتكلفة مبنى بعينه"
+          ],
+          "boosts": [],
+          "boost_total": 0,
+          "criteria": [
+            70,
+            60,
+            15,
+            50,
+            93.5,
+            75
+          ],
+          "urgent_floor": false
+        }
+      ],
+      "gaps": [
+        {
+          "sector": "health",
+          "damage_share": 0.0,
+          "budget_share": 25,
+          "gap": -25.0,
+          "rule": ""
+        },
+        {
+          "sector": "education",
+          "damage_share": 15.0,
+          "budget_share": 15,
+          "gap": 0.0,
+          "rule": ""
+        },
+        {
+          "sector": "water",
+          "damage_share": 0.0,
+          "budget_share": 15,
+          "gap": -15.0,
+          "rule": ""
+        },
+        {
+          "sector": "power",
+          "damage_share": 0.0,
+          "budget_share": 10,
+          "gap": -10.0,
+          "rule": ""
+        },
+        {
+          "sector": "roads",
+          "damage_share": 3.7,
+          "budget_share": 20,
+          "gap": -16.3,
+          "rule": ""
+        },
+        {
+          "sector": "housing",
+          "damage_share": 81.3,
+          "budget_share": 10,
+          "gap": 71.3,
+          "rule": "R64"
+        },
+        {
+          "sector": "food",
+          "damage_share": 0.0,
+          "budget_share": 5,
+          "gap": -5.0,
+          "rule": ""
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "name": "حماة (تجريبي)",
+      "default_budget": 3000000.0,
+      "default_profile": "return",
+      "n_approved": 3,
+      "assets": [
+        {
+          "asset_id": "A09",
+          "name": "محطة مياه (ح)",
+          "status_ar": "جاهز للبدء",
+          "status": "ready",
+          "cost_likely_usd": 27000,
+          "cost_scenarios_usd": {
+            "optimistic": 24300,
+            "likely": 27000,
+            "high_risk": 33750
+          },
+          "dependencies": [],
+          "tasks": [],
+          "warnings": [],
+          "boosts": [
+            {
+              "rule": "R48",
+              "points": 5,
+              "reason": "إنجاز سريع"
+            }
+          ],
+          "boost_total": 5,
+          "criteria": [
+            30,
+            100,
+            15,
+            75,
+            100.0,
+            75
+          ],
+          "urgent_floor": false
+        },
+        {
+          "asset_id": "A10",
+          "name": "مجمع سكني (ط)",
+          "status_ar": "بانتظار: اعتمادية، تقييم إنشائي، تحقق ميداني",
+          "status": "waiting",
+          "cost_likely_usd": 480000,
+          "cost_scenarios_usd": {
+            "optimistic": 432000,
+            "likely": 480000,
+            "high_risk": 600000
+          },
+          "dependencies": [
+            {
+              "asset_id": "A09",
+              "reason": "مشروع المياه أو الصرف أولاً"
+            }
+          ],
+          "tasks": [
+            "تقييم إنشائي من مهندس مختص قبل اعتماد التكلفة أو التنفيذ"
+          ],
+          "warnings": [],
+          "boosts": [
+            {
+              "rule": "R45",
+              "points": 5,
+              "reason": "كثافة عائدين عالية"
+            }
+          ],
+          "boost_total": 5,
+          "criteria": [
+            70,
+            60,
+            15,
+            25,
+            0.0,
+            75
+          ],
+          "urgent_floor": false
+        },
+        {
+          "asset_id": "A17",
+          "name": "مشفى (ع) يعمل جزئياً",
+          "status_ar": "بانتظار: تقييم إنشائي",
+          "status": "waiting",
+          "cost_likely_usd": 1215000,
+          "cost_scenarios_usd": {
+            "optimistic": 1093500,
+            "likely": 1215000,
+            "high_risk": 1518750
+          },
+          "dependencies": [],
+          "tasks": [
+            "تقييم إنشائي من مهندس مختص قبل اعتماد التكلفة أو التنفيذ"
+          ],
+          "warnings": [
+            "حدّث أسعار المواد قبل اعتماد التكلفة",
+            "خطر تأخير: مواد حرجة محدودة أو غير متوفرة؛ سجّل زمن التوريد والبديل"
+          ],
+          "boosts": [
+            {
+              "rule": "R42",
+              "points": 10,
+              "reason": "مرفق حيوي متضرر بشدة"
+            }
+          ],
+          "boost_total": 10,
+          "criteria": [
+            70,
+            100,
+            15,
+            100,
+            98.8,
+            75
+          ],
+          "urgent_floor": true
+        }
+      ],
+      "gaps": [
+        {
+          "sector": "health",
+          "damage_share": 70.6,
+          "budget_share": 25,
+          "gap": 45.6,
+          "rule": "R64"
+        },
+        {
+          "sector": "education",
+          "damage_share": 0.0,
+          "budget_share": 15,
+          "gap": -15.0,
+          "rule": ""
+        },
+        {
+          "sector": "water",
+          "damage_share": 1.6,
+          "budget_share": 15,
+          "gap": -13.4,
+          "rule": ""
+        },
+        {
+          "sector": "power",
+          "damage_share": 0.0,
+          "budget_share": 10,
+          "gap": -10.0,
+          "rule": ""
+        },
+        {
+          "sector": "roads",
+          "damage_share": 0.0,
+          "budget_share": 20,
+          "gap": -20.0,
+          "rule": ""
+        },
+        {
+          "sector": "housing",
+          "damage_share": 27.9,
+          "budget_share": 10,
+          "gap": 17.9,
+          "rule": "R64"
+        },
+        {
+          "sector": "food",
+          "damage_share": 0.0,
+          "budget_share": 5,
+          "gap": -5.0,
+          "rule": ""
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "name": "دمشق (تجريبي)",
+      "default_budget": 1000000.0,
+      "default_profile": "heavily_destroyed",
+      "n_approved": 2,
+      "assets": [
+        {
+          "asset_id": "A11",
+          "name": "بيت دمشقي تراثي (ي)",
+          "status_ar": "بانتظار: تدقيق قانوني، دراسة تراثية، تقييم إنشائي",
+          "status": "waiting",
+          "cost_likely_usd": 75000,
+          "cost_scenarios_usd": {
+            "optimistic": 67500,
+            "likely": 75000,
+            "high_risk": 93750
+          },
+          "dependencies": [],
+          "tasks": [
+            "تقييم إنشائي من مهندس مختص قبل اعتماد التكلفة أو التنفيذ",
+            "دراسة تراثية متخصصة (لا تُطبَّق معاملات الإصلاح العامة)",
+            "كشف ميداني لتوثيق الوضع القائم قبل مراجعة جدول الكميات",
+            "تدقيق قانوني لوضع الملكية قبل صرف أي تمويل"
+          ],
+          "warnings": [
+            "الكميات قد تختلف عن المخططات"
+          ],
+          "boosts": [],
+          "boost_total": 0,
+          "criteria": [
+            70,
+            60,
+            15,
+            10,
+            0.0,
+            75
+          ],
+          "urgent_floor": false
+        },
+        {
+          "asset_id": "A12",
+          "name": "مدرسة (ك) لها بديل قريب",
+          "status_ar": "بانتظار: دراسة هدم",
+          "status": "waiting",
+          "cost_likely_usd": 1451520,
+          "cost_scenarios_usd": {
+            "optimistic": 1306368,
+            "likely": 1451520,
+            "high_risk": 1814400
+          },
+          "dependencies": [],
+          "tasks": [
+            "إزالة الأنقاض قبل أي أعمال إعمار",
+            "دراسة هدم ومقارنة بدائل قبل قرار الهدم"
+          ],
+          "warnings": [],
+          "boosts": [],
+          "boost_total": 0,
+          "criteria": [
+            100,
+            80,
+            15,
+            50,
+            100.0,
+            75
+          ],
+          "urgent_floor": false
+        }
+      ],
+      "gaps": [
+        {
+          "sector": "health",
+          "damage_share": 0.0,
+          "budget_share": 25,
+          "gap": -25.0,
+          "rule": ""
+        },
+        {
+          "sector": "education",
+          "damage_share": 95.1,
+          "budget_share": 15,
+          "gap": 80.1,
+          "rule": "R64"
+        },
+        {
+          "sector": "water",
+          "damage_share": 0.0,
+          "budget_share": 15,
+          "gap": -15.0,
+          "rule": ""
+        },
+        {
+          "sector": "power",
+          "damage_share": 0.0,
+          "budget_share": 10,
+          "gap": -10.0,
+          "rule": ""
+        },
+        {
+          "sector": "roads",
+          "damage_share": 0.0,
+          "budget_share": 20,
+          "gap": -20.0,
+          "rule": ""
+        },
+        {
+          "sector": "housing",
+          "damage_share": 4.9,
+          "budget_share": 10,
+          "gap": -5.1,
+          "rule": ""
+        },
+        {
+          "sector": "food",
+          "damage_share": 0.0,
+          "budget_share": 5,
+          "gap": -5.0,
+          "rule": ""
+        }
+      ]
+    }
+  ],
+  "criteria": [
+    {
+      "code": "C1",
+      "name_ar": "شدة الضرر"
+    },
+    {
+      "code": "C2",
+      "name_ar": "الأهمية"
+    },
+    {
+      "code": "C3",
+      "name_ar": "الوصولية"
+    },
+    {
+      "code": "C4",
+      "name_ar": "السكان"
+    },
+    {
+      "code": "C5",
+      "name_ar": "الكفاءة الاقتصادية"
+    },
+    {
+      "code": "C6",
+      "name_ar": "الأمان"
+    }
+  ],
+  "profiles": [
+    {
+      "code": "heavily_destroyed",
+      "name_ar": "مدينة مدمرة بشدة",
+      "weights": [
+        25,
+        25,
+        20,
+        15,
+        10,
+        5
+      ]
+    },
+    {
+      "code": "rural",
+      "name_ar": "منطقة ريفية",
+      "weights": [
+        15,
+        20,
+        30,
+        15,
+        15,
+        5
+      ]
+    },
+    {
+      "code": "return",
+      "name_ar": "منطقة عودة",
+      "weights": [
+        15,
+        20,
+        10,
+        35,
+        15,
+        5
+      ]
+    }
+  ],
+  "methods": [
+    {
+      "code": "optimal",
+      "name_ar": "البرمجة الخطية الصحيحة (الأفضل)"
+    },
+    {
+      "code": "greedy",
+      "name_ar": "الاختيار الجشع"
+    },
+    {
+      "code": "knapsack",
+      "name_ar": "Knapsack (للمقارنة)"
+    }
+  ]
+}
